@@ -358,6 +358,8 @@ function addCache(type,title,description,x,z){
 }
 async function build(){
  scene=new BABYLON.Scene(engine);
+ // GLB/glTF and generated city coordinates use a right-handed, Y-up world.
+ scene.useRightHandedSystem=true;
  scene.clearColor=new BABYLON.Color4(.64,.75,.84,1);
  scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=.00055;scene.fogColor=new BABYLON.Color3(.64,.74,.81);
  scene.imageProcessingConfiguration.toneMappingEnabled=true;

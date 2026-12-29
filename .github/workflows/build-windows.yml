@@ -9,6 +9,10 @@ on:
       - ".github/workflows/build-windows.yml"
   workflow_dispatch:
 
+concurrency:
+  group: windows-game-build-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

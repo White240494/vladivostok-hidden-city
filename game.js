@@ -402,6 +402,8 @@ async function build(){
  player=BABYLON.MeshBuilder.CreateCapsule("player",{height:1.8,radius:.38},scene);
  player.position=V(spawn.x,(cityWorld?cityWorld.heightAt(spawn.x,spawn.z):0)+.95,spawn.z);player.material=mat("playerJacket","#bd8d61");
  camera=new BABYLON.ArcRotateCamera("camera",-Math.PI/2,1.15,8,player.position,scene);
+ scene.activeCamera=camera;
+ camera.setTarget(player.position.add(V(0,.7,0)));
  camera.attachControl(canvas,true);camera.lowerRadiusLimit=4;camera.upperRadiusLimit=18;camera.wheelPrecision=45;
  camera.minZ=.08;camera.maxZ=420;
  camera.lowerBetaLimit=.35;camera.upperBetaLimit=1.48;camera.panningSensibility=0;
@@ -446,6 +448,9 @@ async function build(){
  }
  // Зафиксировать статическую геометрию: меньше CPU-нагрузка на кадр.
  const startButton=document.getElementById("startButton");if(startButton)startButton.disabled=false;
+ const status=document.getElementById("worldStatus");
+ if(status)status.textContent=cityWorld?"Мир Владивостока загружен. Нажмите «Начать игру».":"Тестовый район загружен. Нажмите «Начать игру».";
+ engine.resize();
  for(const mesh of scene.meshes){
   let node=mesh.parent,movingWithCar=false;
   while(node){if(node===car){movingWithCar=true;break;}node=node.parent;}
@@ -552,10 +557,16 @@ document.getElementById("startButton").addEventListener("click",()=>{
  notify("Добро пожаловать! Осмотритесь во дворе и найдите первую находку.");
 });
 build().then(()=>{
- engine.runRenderLoop(()=>scene.render());
+ if(!scene.activeCamera&&camera)scene.activeCamera=camera;
+ engine.resize();
+ engine.runRenderLoop(()=>{
+  if(scene&&scene.activeCamera)scene.render();
+ });
 }).catch(error=>{
  console.error("Game initialization failed:",error);
- const status=document.getElementById("worldStatus");if(status)status.textContent="Не удалось инициализировать игру. Откройте консоль браузера.";
+ const status=document.getElementById("worldStatus");
+ if(status)status.textContent="Ошибка запуска: "+(error&&error.message?error.message:String(error));
+ const start=document.getElementById("start");if(start)start.classList.remove("hidden");
 });
 window.addEventListener("resize",()=>engine.resize());
 })();

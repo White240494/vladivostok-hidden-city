@@ -372,6 +372,7 @@ func _setup_weather() -> void:
 	rain_material.albedo_color = Color(0.62, 0.76, 0.86, 0.42)
 	rain_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	rain_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rain_mesh.material = rain_material
 	rain.draw_pass_1 = rain_mesh
 	add_child(rain)
 	rain.position = spawn_position + Vector3(0, 15, 0)

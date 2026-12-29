@@ -5,8 +5,6 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Vladivostok: Hidden City</title>
   <link rel="stylesheet" href="./style.css">
-  <script src="https://cdn.babylonjs.com/babylon.js"></script>
-  <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -28,7 +26,54 @@
     <div id="attribution" class="attribution">© OpenStreetMap contributors · ODbL 1.0</div>
     <div id="help" class="help">WASD — движение · SHIFT — бег · E — осмотр / выйти · F — сесть в авто · МЫШЬ — камера</div>
   </div>
-  <script src="./world-loader.js?v=20261229-2"></script>
-  <script src="./game.js?v=20261229-2"></script>
+  <script>
+  (() => {
+    const status = document.getElementById("worldStatus");
+    const startButton = document.getElementById("startButton");
+    const showError = (label, error) => {
+      console.error(label, error);
+      if (status) status.textContent = label + ": " + (error && error.message ? error.message : String(error));
+      if (startButton) { startButton.disabled = true; startButton.textContent = "ОШИБКА ЗАПУСКА"; }
+    };
+    window.addEventListener("error", e => {
+      if (e.message) showError("Ошибка JavaScript", e.message);
+    });
+    window.addEventListener("unhandledrejection", e => showError("Ошибка загрузки", e.reason));
+    const loadScript = (src) => new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = src;
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error("Не удалось загрузить " + src));
+      document.head.appendChild(script);
+    });
+    const loadWithFallback = async (primary, fallback) => {
+      try { await loadScript(primary); }
+      catch (firstError) {
+        console.warn("Основной CDN недоступен, пробуем резервный:", firstError);
+        await loadScript(fallback);
+      }
+    };
+    (async () => {
+      try {
+        if (status) status.textContent = "Загрузка 3D-движка Babylon.js…";
+        await loadWithFallback(
+          "https://cdn.babylonjs.com/babylon.js",
+          "https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js"
+        );
+        if (!window.BABYLON) throw new Error("Babylon.js не создал объект BABYLON");
+        if (status) status.textContent = "Загрузка поддержки 3D-моделей…";
+        await loadWithFallback(
+          "https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js",
+          "https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js"
+        );
+        if (status) status.textContent = "Подготовка игрового мира…";
+        await loadScript("./world-loader.js?v=20261229-3");
+        await loadScript("./game.js?v=20261229-3");
+      } catch (error) {
+        showError("Не удалось запустить игру", error);
+      }
+    })();
+  })();
+  </script>
 </body>
 </html>

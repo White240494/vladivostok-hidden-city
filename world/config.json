@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "slug": "vladivostok",
+  "name": "Владивосток",
+  "title": {
+    "top": "ВЛАДИВОСТОК",
+    "bottom": "WASTELAND"
+  },
+  "page_title": "Владивосток Wasteland · Battlecars",
+  "wordmark": "В / W",
+  "coordinates": "ВЛАДИВОСТОК, РОССИЯ <i></i> 43°07′ N / 131°53′ E",
+  "text": {
+    "eyebrow": "THE STREETS ARE YOURS. KEEP THEM.",
+    "tagline": "Same streets. New rules.",
+    "intro": "Take an armored machine into the streets of Владивосток.<br>Hunt the raiders. Scavenge the wrecks. Make it home.",
+    "win_eyebrow": "ВЛАДИВОСТОК IS YOURS",
+    "start_roam": "DRIVE ВЛАДИВОСТОК",
+    "explore": "EXPLORE ВЛАДИВОСТОК",
+    "loading": "Loading Владивосток…",
+    "ready": "Владивосток is ready",
+    "map_title": "ВЛАДИВОСТОК / TACTICAL MAP",
+    "description": "Armored cars. Real Владивосток streets. An open-world browser combat game."
+  },
+  "room": "VLADIVOSTOK",
+  "spawn": {
+    "x": -13.83,
+    "z": -55.53,
+    "heading": -1.8282,
+    "street": "Светланская улица"
+  },
+  "bounds": {
+    "minX": -330.0,
+    "maxX": 330.0,
+    "minZ": -330.0,
+    "maxZ": 330.0
+  },
+  "labels": [
+    [
+      "ЦЕНТР",
+      -14.1,
+      -39.6
+    ],
+    [
+      "ЗАЛИВ ПЕТРА ВЕЛИКОГО",
+      88.0,
+      230.0
+    ],
+    [
+      "СКВЕР ЦЕНТРАЛЬНЫЙ",
+      241.5,
+      29.0
+    ]
+  ],
+  "districts": [
+    {
+      "name": "ЦЕНТР",
+      "x": -14.1,
+      "z": -39.6
+    }
+  ],
+  "squares": [
+    {
+      "name": "ПЛОЩАДЬ БОРЦОВ РЕВОЛЮЦИИ",
+      "x": 10.2,
+      "z": 12.5,
+      "r": 60
+    }
+  ],
+  "crates": [
+    [
+      126.6,
+      76.6
+    ],
+    [
+      -196.7,
+      -35.4
+    ],
+    [
+      241.5,
+      29.0
+    ],
+    [
+      118.2,
+      -145.9
+    ],
+    [
+      -108.0,
+      -184.9
+    ]
+  ],
+  "fires": [
+    [
+      14.1,
+      -90.8
+    ],
+    [
+      -89.2,
+      -82.3
+    ],
+    [
+      -26.2,
+      53.8
+    ]
+  ],
+  "splash": null,
+  "voices": [],
+  "music": null,
+  "bonus_vehicles": [],
+  "attribution": "Map data © OpenStreetMap contributors (ODbL) · Terrain: Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA",
+  "center": [
+    43.115233,
+    131.885628
+  ]
+}

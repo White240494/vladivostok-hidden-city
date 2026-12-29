@@ -14,6 +14,7 @@ var visual_root: Node3D
 var animation_player: AnimationPlayer
 var animation_map: Dictionary = {}
 var active_animation := ""
+var action_animation_time := 0.0
 
 func _ready() -> void:
 	_build_collision()
@@ -95,7 +96,13 @@ func _play_character_animation(state: String) -> void:
 	animation_player.play(clip_name, 0.18)
 
 func play_pickup_animation() -> void:
+	var clip_name := str(animation_map.get("pickup", ""))
+	if clip_name.is_empty() or animation_player == null:
+		return
 	_play_character_animation("pickup")
+	var clip := animation_player.get_animation(clip_name)
+	if clip:
+		action_animation_time = clip.length
 
 func _build_camera() -> void:
 	camera_pivot = Node3D.new()
@@ -141,9 +148,12 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
-	if horizontal_speed < 0.25:
-		_play_character_animation("idle")
-	elif sprinting:
-		_play_character_animation("run")
+	if action_animation_time > 0.0:
+		action_animation_time = maxf(action_animation_time - delta, 0.0)
 	else:
-		_play_character_animation("walk")
+		if horizontal_speed < 0.25:
+			_play_character_animation("idle")
+		elif sprinting:
+			_play_character_animation("run")
+		else:
+			_play_character_animation("walk")

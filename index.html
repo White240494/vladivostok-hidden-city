@@ -1,6 +1,31 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vladivostok: Hidden City</title><link rel="stylesheet" href="./style.css"><script src="https://cdn.babylonjs.com/babylon.js"></script></head>
-<body><canvas id="game"></canvas>
-<section id="start" class="overlay"><div class="panel"><div class="eyebrow">OPEN CITY · PROTOTYPE 0.1</div><h1>VLADIVOSTOK<br><span>HIDDEN CITY</span></h1><p>Город хранит больше секретов, чем кажется.</p><button id="startButton">НАЧАТЬ ИГРУ</button><small>Для загрузки 3D-движка требуется интернет.</small></div></section>
-<div id="hud" class="hidden"><div class="brand">VLADIVOSTOK <b>· HIDDEN CITY</b></div><div class="stats"><span id="mode">ПЕШКОМ</span><span id="finds">НАХОДКИ: 0 / 5</span></div><div id="prompt" class="prompt hidden">E — осмотреть</div><div id="toast" class="toast"></div><div class="help">WASD — движение · SHIFT — бег · E — осмотр / выйти · F — сесть в авто · МЫШЬ — камера</div></div>
-<script src="./game.js"></script></body></html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Vladivostok: Hidden City</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="https://cdn.babylonjs.com/babylon.js"></script>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <section id="start" class="overlay">
+    <div class="panel">
+      <div class="eyebrow">OPEN CITY · BUILD 0.2</div>
+      <h1>VLADIVOSTOK<br><span>HIDDEN CITY</span></h1>
+      <p>Исследуй дворы, катайся по улицам и находи то, что другие не замечают.</p>
+      <button id="startButton">НАЧАТЬ ИГРУ</button>
+      <small>3D-игра запускается в браузере. Для загрузки движка нужен интернет.</small>
+    </div>
+  </section>
+  <div id="hud" class="hidden">
+    <div class="brand">VLADIVOSTOK <b>· HIDDEN CITY</b><small>ПРИМОРСКИЙ КРАЙ</small></div>
+    <div class="stats"><span id="mode">ПЕШКОМ</span><span id="finds">НАХОДКИ: 0 / 5</span></div>
+    <div id="prompt" class="prompt hidden">E — осмотреть</div>
+    <div id="toast" class="toast"></div>
+    <div id="mapWrap"><div class="mapTitle">РАЙОН</div><canvas id="minimap" width="160" height="160"></canvas></div>
+    <div id="help" class="help">WASD — движение · SHIFT — бег · E — осмотр / выйти · F — сесть в авто · МЫШЬ — камера</div>
+  </div>
+  <script src="./game.js"></script>
+</body>
+</html>

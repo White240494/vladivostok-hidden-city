@@ -30,47 +30,65 @@
   (() => {
     const status = document.getElementById("worldStatus");
     const startButton = document.getElementById("startButton");
+    let currentStage = "Инициализация";
     const showError = (label, error) => {
       console.error(label, error);
-      if (status) status.textContent = label + ": " + (error && error.message ? error.message : String(error));
+      const detail = error && error.message ? error.message : String(error);
+      if (status) status.textContent = label + ": " + detail;
       if (startButton) { startButton.disabled = true; startButton.textContent = "ОШИБКА ЗАПУСКА"; }
     };
     window.addEventListener("error", e => {
-      if (e.message) showError("Ошибка JavaScript", e.message);
+      if (!e.message) return;
+      const source = e.filename ? " · " + e.filename.split("/").pop() + ":" + e.lineno + ":" + e.colno : "";
+      showError("Ошибка JavaScript (" + currentStage + ")" + source, e.message);
     });
-    window.addEventListener("unhandledrejection", e => showError("Ошибка загрузки", e.reason));
-    const loadScript = (src) => new Promise((resolve, reject) => {
+    window.addEventListener("unhandledrejection", e => showError("Ошибка загрузки (" + currentStage + ")", e.reason));
+    const loadScript = (src, timeoutMs = 25000) => new Promise((resolve, reject) => {
       const script = document.createElement("script");
+      let settled = false;
+      const finish = error => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (error) { script.remove(); reject(error); } else resolve();
+      };
+      const timer = setTimeout(() => finish(new Error("Тайм-аут: " + src)), timeoutMs);
       script.src = src;
-      script.onload = () => resolve();
-      script.onerror = () => reject(new Error("Не удалось загрузить " + src));
+      script.crossOrigin = "anonymous";
+      script.onload = () => finish();
+      script.onerror = () => finish(new Error("Браузер заблокировал или не смог загрузить: " + src));
       document.head.appendChild(script);
     });
     const loadWithFallback = async (primary, fallback) => {
       try { await loadScript(primary); }
       catch (firstError) {
-        console.warn("Основной CDN недоступен, пробуем резервный:", firstError);
+        console.warn("Первый CDN недоступен, пробуем резервный:", firstError);
         await loadScript(fallback);
       }
     };
     (async () => {
       try {
+        currentStage = "Babylon.js";
         if (status) status.textContent = "Загрузка 3D-движка Babylon.js…";
         await loadWithFallback(
           "https://cdn.babylonjs.com/babylon.js",
           "https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js"
         );
-        if (!window.BABYLON) throw new Error("Babylon.js не создал объект BABYLON");
+        if (!window.BABYLON) throw new Error("Babylon.js загружен, но объект BABYLON отсутствует");
+        currentStage = "Babylon loaders";
         if (status) status.textContent = "Загрузка поддержки 3D-моделей…";
         await loadWithFallback(
           "https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js",
           "https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js"
         );
+        currentStage = "world-loader.js";
         if (status) status.textContent = "Подготовка игрового мира…";
-        await loadScript("./world-loader.js?v=20261229-3");
-        await loadScript("./game.js?v=20261229-3");
+        await loadScript("./world-loader.js?v=20261229-5");
+        currentStage = "game.js";
+        if (status) status.textContent = "Запуск 3D-сцены…";
+        await loadScript("./game.js?v=20261229-5");
       } catch (error) {
-        showError("Не удалось запустить игру", error);
+        showError("Не удалось запустить игру (" + currentStage + ")", error);
       }
     })();
   })();

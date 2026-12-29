@@ -22,7 +22,8 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Download CC0 character, animations and vehicle assets
-        run: python3 godot/tools/prepare_assets.py
+        shell: bash
+        run: bash godot/tools/prepare_assets.sh
 
       - name: Install Godot export templates
         shell: bash

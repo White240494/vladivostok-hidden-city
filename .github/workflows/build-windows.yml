@@ -1,0 +1,43 @@
+name: Build Vladivostok Windows Game
+
+on:
+  push:
+    branches: [main, godot-windows]
+    paths:
+      - "godot/**"
+      - "world/**"
+      - ".github/workflows/build-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-windows:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Import Godot resources
+        run: godot --headless --editor --path godot --import
+
+      - name: Export Windows x86_64
+        run: |
+          mkdir -p build
+          godot --headless --path godot --export-release "Windows Desktop" build/VladivostokHiddenCity.exe
+
+      - name: Package game
+        run: |
+          cd build
+          zip -9 VladivostokHiddenCity-Windows-x86_64.zip VladivostokHiddenCity.exe
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: VladivostokHiddenCity-Windows-x86_64
+          path: build/VladivostokHiddenCity-Windows-x86_64.zip
+          if-no-files-found: error
+          retention-days: 30

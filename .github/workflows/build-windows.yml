@@ -25,6 +25,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up Node.js for GLB compatibility processing
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Install download utilities
         run: apt-get update && apt-get install -y curl unzip
 
@@ -41,7 +46,14 @@ jobs:
           cp -a /tmp/godot-templates/templates/. /github/home/.local/share/godot/export_templates/4.4.1.stable/
 
       - name: Import Godot resources
-        run: godot --headless --editor --path godot --import
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --editor --path godot --import 2>&1 | tee /tmp/godot-import.log
+          if grep -E "ERROR:|SCRIPT ERROR:" /tmp/godot-import.log; then
+            echo "Godot reported asset import errors; refusing to export a broken game."
+            exit 1
+          fi
 
       - name: Export Windows x86_64
         run: |

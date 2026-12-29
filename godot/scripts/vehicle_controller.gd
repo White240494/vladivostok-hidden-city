@@ -7,6 +7,7 @@ var wheel_visuals: Array[MeshInstance3D] = []
 
 func _ready() -> void:
 	mass = 1180.0
+	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0.0, -0.42, 0.0)
 	engine_force = 0.0
 	brake = 0.0

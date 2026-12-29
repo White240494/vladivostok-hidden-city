@@ -5,10 +5,15 @@ const TILE_MANIFEST := "res://world/tiles/tiles.json"
 const MAP_DATA := "res://world/map.json"
 const PLAYER_SCRIPT := preload("res://scripts/player_controller.gd")
 const VEHICLE_SCRIPT := preload("res://scripts/vehicle_controller.gd")
+const APARTMENT_SCRIPT := preload("res://scripts/apartment_interior.gd")
 
 var world_root: Node3D
 var player: CharacterBody3D
 var vehicle: VehicleBody3D
+var apartment_interior: Node3D
+var apartment_door_position := Vector3.ZERO
+var exterior_return_position := Vector3.ZERO
+var inside_apartment := false
 var sun: DirectionalLight3D
 var world_environment: WorldEnvironment
 var rain: GPUParticles3D
@@ -42,6 +47,7 @@ func _ready() -> void:
 	_load_city()
 	_spawn_player()
 	_spawn_vehicle()
+	_create_apartment_interior()
 	_create_caches()
 	_setup_audio()
 	_setup_weather()
@@ -198,6 +204,38 @@ func _spawn_vehicle() -> void:
 	vehicle.freeze = true
 	vehicle.set_physics_process(false)
 
+func _create_apartment_interior() -> void:
+	var x := spawn_position.x + 15.0
+	var z := spawn_position.z + 14.0
+	var ground_y := _terrain_height(x, z)
+	apartment_interior = Node3D.new()
+	apartment_interior.name = "DetailedRussianApartmentEntrance"
+	apartment_interior.set_script(APARTMENT_SCRIPT)
+	apartment_interior.position = Vector3(x, ground_y, z)
+	world_root.add_child(apartment_interior)
+	apartment_interior.visible = false
+	apartment_door_position = apartment_interior.global_position + Vector3(0, 0, 5.2)
+
+func _toggle_apartment() -> void:
+	if player == null or apartment_interior == null:
+		return
+	if inside_apartment:
+		inside_apartment = false
+		apartment_interior.visible = false
+		player.global_position = exterior_return_position
+		player.velocity = Vector3.ZERO
+		_show_toast("Вы вышли во двор.")
+		return
+	if player.global_position.distance_to(apartment_door_position) > 5.5:
+		_show_toast("Подойдите к двери подъезда.")
+		return
+	exterior_return_position = player.global_position
+	apartment_interior.visible = true
+	inside_apartment = true
+	player.global_position = apartment_interior.global_position + Vector3(0, 1.0, 3.8)
+	player.velocity = Vector3.ZERO
+	_show_toast("Подъезд жилого дома. G — выйти во двор.")
+
 func _create_caches() -> void:
 	var definitions := [
 		{"kind": "stone", "title": "Под камнем", "item": "Старые монеты", "amount": 3, "offset": Vector2(5.5, -4.0), "hint": "Камень лежит у края дворовой дорожки."},
@@ -288,6 +326,14 @@ func _update_interaction() -> void:
 		if prompt_label:
 			prompt_label.text = "F — выйти из автомобиля    SPACE — тормоз"
 		return
+	if inside_apartment:
+		if prompt_label:
+			prompt_label.text = "G — выйти во двор"
+		return
+	if player.global_position.distance_to(apartment_door_position) < 5.5:
+		if prompt_label:
+			prompt_label.text = "G — войти в подъезд"
+		return
 	var nearest_distance := 3.4
 	for cache in caches:
 		if bool(cache["found"]):
@@ -306,6 +352,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_search_cache()
 	elif event.keycode == KEY_F:
 		_toggle_vehicle()
+	elif event.keycode == KEY_G:
+		_toggle_apartment()
 
 func _search_cache() -> void:
 	if driving or nearby_cache.is_empty():

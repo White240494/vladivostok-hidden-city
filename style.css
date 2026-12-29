@@ -24,3 +24,6 @@ h1 span,.brand b{color:#e8a45c}
 #minimap{width:160px;height:160px;display:block}
 .help{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:#101a22d9;padding:12px 18px;color:#c5cdd2;font-size:11px;white-space:nowrap}
 @media(max-width:650px){.help{white-space:normal;width:90%;text-align:center;line-height:1.6}.brand,.stats{top:9px;font-size:9px;padding:9px}.brand{left:9px}.stats{right:9px;gap:8px}#mapWrap{right:9px;bottom:85px;transform:scale(.78);transform-origin:bottom right}.panel{padding:28px}.prompt{top:65%}}
+.attribution{position:absolute;left:22px;bottom:18px;color:#c5cdd2;background:#101a22c9;padding:6px 9px;font-size:9px;letter-spacing:.3px;max-width:48vw}
+#worldStatus{display:block;color:#e8a45c;margin-top:12px;line-height:1.5}
+@media(max-width:650px){.attribution{left:9px;bottom:9px;font-size:8px;max-width:52vw}}

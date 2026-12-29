@@ -428,8 +428,7 @@ async function build(){
  // Настраиваем тени после создания всей геометрии.
  for(const mesh of scene.meshes){
   if(mesh.getTotalVertices&&mesh.getTotalVertices()>0){
-   mesh.receiveShadows=false;
-   if(/apartmentBlock|buildingPlinth|roof$|treeTrunk|treeBranch|treeFoliage|lampPole|lampArm|lampFixture|carLowerBody|carHood|carTrunk|carCabin|garageRow|benchSeat/.test(mesh.name))shadows.addShadowCaster(mesh,true);
+   if(!cityWorld&&/apartmentBlock|buildingPlinth|roof$|treeTrunk|treeBranch|treeFoliage|lampPole|lampArm|lampFixture|carLowerBody|carHood|carTrunk|carCabin|garageRow|benchSeat/.test(mesh.name))shadows.addShadowCaster(mesh,true);
    if(mesh.material&&mesh.material.freeze)mesh.material.freeze();
   }
  }

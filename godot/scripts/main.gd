@@ -332,8 +332,12 @@ func _toggle_vehicle() -> void:
 		player.global_position = exit_position + Vector3(0, 1.0, 0)
 		player.set_physics_process(true)
 		player.visible = true
-		player.camera.current = true
-		vehicle.camera.current = false
+		var player_camera := player.get("camera") as Camera3D
+		var vehicle_camera := vehicle.get("camera") as Camera3D
+		if player_camera:
+			player_camera.current = true
+		if vehicle_camera:
+			vehicle_camera.current = false
 		vehicle.freeze = true
 		vehicle.set_physics_process(false)
 		driving = false
@@ -345,10 +349,14 @@ func _toggle_vehicle() -> void:
 	driving = true
 	player.set_physics_process(false)
 	player.visible = false
-	player.camera.current = false
+	var player_camera := player.get("camera") as Camera3D
+	if player_camera:
+		player_camera.current = false
 	vehicle.freeze = false
 	vehicle.set_physics_process(true)
-	vehicle.camera.current = true
+	var vehicle_camera := vehicle.get("camera") as Camera3D
+	if vehicle_camera:
+		vehicle_camera.current = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_show_toast("Вы за рулём. W/S — газ и тормоз, A/D — поворот, SPACE — ручной тормоз.")
 

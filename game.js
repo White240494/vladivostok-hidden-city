@@ -1,7 +1,8 @@
 (()=>{
 "use strict";
 const canvas=document.getElementById("game");
-const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
+const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true,powerPreference:"high-performance"});
+engine.setHardwareScalingLevel(1/Math.min(window.devicePixelRatio||1,1.5));
 let scene,camera,player,car,driving=false,nearby=null,found=0,toastTimer,lastPos;
 const keys=Object.create(null),spots=[],solids=[];
 const V=(x,y,z)=>new BABYLON.Vector3(x,y,z);
@@ -9,39 +10,71 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const textureCache=new Map();
 function surfaceTexture(kind){
  if(textureCache.has(kind))return textureCache.get(kind);
- const tex=new BABYLON.DynamicTexture("surface_"+kind,{width:512,height:512},scene,false);
+ const tex=new BABYLON.DynamicTexture("surface_"+kind,{width:1024,height:1024},scene,false);
  const ctx=tex.getContext();
  const palettes={
-  asphalt:["#34383a","#414648"],concrete:["#8b8b85","#aaa9a1"],
-  facade:["#b5aea2","#c4bbae"],grass:["#53634a","#71805d"],
-  earth:["#51483b","#665846"],roof:["#343638","#55504a"],
-  water:["#355e70","#527b89"]
+  asphalt:["#55595b","#414649"],concrete:["#aaa69e","#c1bbb0"],
+  facade:["#c8bfb2","#b5aa9d"],grass:["#657b53","#829264"],
+  earth:["#655342","#806b53"],roof:["#45494a","#62615b"],
+  water:["#527b89","#7c9da5"]
  };
  const p=palettes[kind]||palettes.concrete;
- ctx.fillStyle=p[0];ctx.fillRect(0,0,512,512);
- if(kind==="water"){
-  for(let i=0;i<180;i++){ctx.strokeStyle=i%2?"#8eabb0":"#244c5d";ctx.globalAlpha=.12+Math.random()*.18;ctx.lineWidth=1+Math.random()*3;ctx.beginPath();const y=Math.random()*512;ctx.moveTo(0,y);ctx.lineTo(512,y+(Math.random()-.5)*12);ctx.stroke()}
- }else{
-  for(let i=0;i<6500;i++){
-   const v=Math.random();ctx.globalAlpha=.08+Math.random()*.2;
-   ctx.fillStyle=v>.5?p[1]:"#171a18";
-   const size=kind==="grass"?1+Math.random()*5:1+Math.random()*2.5;
-   ctx.fillRect(Math.random()*512,Math.random()*512,size,size);
+ const gradient=ctx.createLinearGradient(0,0,1024,1024);
+ gradient.addColorStop(0,p[0]);gradient.addColorStop(.52,p[1]);gradient.addColorStop(1,p[0]);
+ ctx.fillStyle=gradient;ctx.fillRect(0,0,1024,1024);
+ let seed=kind.split("").reduce((v,c)=>v+c.charCodeAt(0),17);
+ const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ if(kind==="asphalt"){
+  for(let i=0;i<34;i++){
+   const x=rand()*1024,y=rand()*1024,w=45+rand()*190,h=18+rand()*70;
+   ctx.fillStyle=i%2?"#343a3d":"#747678";ctx.globalAlpha=.12+rand()*.10;
+   ctx.beginPath();ctx.ellipse(x,y,w,h,rand()*Math.PI,0,Math.PI*2);ctx.fill();
   }
-  if(kind==="facade"||kind==="concrete"){
-   ctx.globalAlpha=.12;ctx.strokeStyle="#ffffff";ctx.lineWidth=1;
-   for(let y=0;y<512;y+=32){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(512,y);ctx.stroke()}
+  ctx.globalAlpha=.25;ctx.strokeStyle="#252a2c";ctx.lineWidth=2;
+  for(let i=0;i<9;i++){
+   let x=rand()*1024,y=rand()*1024;ctx.beginPath();ctx.moveTo(x,y);
+   for(let j=0;j<5;j++){x+=(rand()-.5)*60;y+=15+rand()*35;ctx.lineTo(x,y)}
+   ctx.stroke();
+  }
+ }else if(kind==="grass"){
+  for(let i=0;i<90;i++){
+   const x=rand()*1024,y=rand()*1024,r=18+rand()*75;
+   const g=ctx.createRadialGradient(x,y,1,x,y,r);
+   g.addColorStop(0,i%2?"#354b32":"#9aa36c");g.addColorStop(1,"#657b53");
+   ctx.globalAlpha=.12+rand()*.12;ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=.16;ctx.strokeStyle="#b4b987";ctx.lineWidth=2;
+  for(let i=0;i<900;i++){const x=rand()*1024,y=rand()*1024;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*5,y-3-rand()*8);ctx.stroke()}
+ }else if(kind==="facade"||kind==="concrete"||kind==="roof"){
+  for(let i=0;i<22;i++){
+   const x=rand()*1024,y=rand()*1024,r=20+rand()*90;
+   const g=ctx.createRadialGradient(x,y,1,x,y,r);
+   g.addColorStop(0,"#5a5148");g.addColorStop(1,"transparent");
+   ctx.globalAlpha=.035+rand()*.04;ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
+  }
+  if(kind==="facade"){
+   ctx.globalAlpha=.10;ctx.strokeStyle="#fff";ctx.lineWidth=2;
+   for(let y=128;y<1024;y+=256){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1024,y);ctx.stroke()}
+  }
+ }else if(kind==="water"){
+  for(let i=0;i<220;i++){
+   const x=rand()*1024,y=rand()*1024;
+   ctx.globalAlpha=.06+rand()*.12;ctx.strokeStyle=i%2?"#d3e2df":"#183d50";
+   ctx.lineWidth=1+rand()*3;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+30,y-8,x+65,y+8,x+110,y);ctx.stroke();
   }
  }
  ctx.globalAlpha=1;tex.update(false);
  tex.wrapU=BABYLON.Texture.WRAP_ADDRESSMODE;tex.wrapV=BABYLON.Texture.WRAP_ADDRESSMODE;
- tex.uScale=kind==="asphalt"||kind==="concrete"?5:2;tex.vScale=tex.uScale;
+ tex.anisotropicFilteringLevel=8;
+ tex.uScale=kind==="asphalt"?1.5:kind==="grass"?2.2:kind==="facade"?1.2:2;
+ tex.vScale=tex.uScale;
  textureCache.set(kind,tex);return tex;
 }
 function mat(name,color,emissive=false,textureKind=null){
  const m=new BABYLON.PBRMaterial(name,scene);
  m.albedoColor=BABYLON.Color3.FromHexString(color);
- m.metallic=0.02;m.roughness=.88;
+ m.metallic=0.02;m.roughness=textureKind==="water"?.28:textureKind==="facade"?.92:.82;
+ m.environmentIntensity=1.0;
  if(textureKind)m.albedoTexture=surfaceTexture(textureKind);
  if(emissive){m.emissiveColor=m.albedoColor.scale(.55);m.roughness=.35}
  return m;
@@ -58,8 +91,8 @@ function addSolid(x,z,w,d){solids.push({x,z,w,d});}
 function makeBuilding(x,z,w,d,h,n,angle=0){
  const palette=["#aaa69e","#899397","#b7a18d","#747e82","#c1b6a5","#96948d"];
  const wall=mat("facade"+n,palette[n%palette.length],false,"facade");
- const glass=mat("windowGlass"+n,"#172c38"),frame=mat("windowFrame"+n,"#c4c0b5");
- glass.metallic=.28;glass.roughness=.16;
+ const glass=mat("windowGlass"+n,"#263d49"),frame=mat("windowFrame"+n,"#d0c9bd");
+ glass.metallic=.35;glass.roughness=.12;glass.alpha=.92;
  const trim=mat("facadeTrim"+n,"#777873"),metal=mat("balconyMetal"+n,"#343b3c");
  const concreteTrim=mat("concreteTrim"+n,"#c0b9ab",false,"concrete");
  const body=box("apartmentBlock",[x,h/2,z],[w,h,d],wall,angle);
@@ -103,34 +136,36 @@ function makeBuilding(x,z,w,d,h,n,angle=0){
    }
   }
  }
- // окна на боковых и дворовом фасадах — дом детализирован со всех сторон
+ // Боковые и дворовые фасады: координаты рам повёрнуты вместе со стеной.
  for(let floor=0;floor<floors;floor++){
   const y=2.0+floor*2.7;
   const sideCount=Math.max(2,Math.floor(d/3.2));
   for(let col=0;col<sideCount;col++){
-   const lz=-d/2+1.6+col*(d-3.2)/(sideCount-1);
+   const localZ=-d/2+1.6+col*(d-3.2)/(sideCount-1);
    for(const side of [-1,1]){
-    const wx=x+side*(w/2+.035)*Math.cos(angle)+lz*Math.sin(angle);
-    const wz=z-side*(w/2+.035)*Math.sin(angle)-lz*Math.cos(angle);
     const rot=angle+side*Math.PI/2;
-    box("sideWindowRecess",[wx,y,wz],[1.22,1.55,.07],trim,rot);
-    box("sideWindowGlass",[wx,y,wz],[1.02,1.30,.045],glass,rot);
-    box("sideWindowTop",[wx,y+.69,wz],[1.18,.08,.08],frame,rot);
-    box("sideWindowBottom",[wx,y-.69,wz],[1.18,.08,.08],frame,rot);
-    box("sideWindowLeft",[wx-.55,y,wz],[.07,1.38,.08],frame,rot);
-    box("sideWindowRight",[wx+.55,y,wz],[.07,1.38,.08],frame,rot);
+    const cx=x+side*(w/2+.055)*Math.cos(angle)+localZ*Math.sin(angle);
+    const cz=z-side*(w/2+.055)*Math.sin(angle)+localZ*Math.cos(angle);
+    const at=(u,depth=0)=>[cx+u*Math.cos(rot)+depth*Math.sin(rot),y,cz-u*Math.sin(rot)+depth*Math.cos(rot)];
+    box("sideWindowRecess",at(0,.01),[1.22,1.55,.07],trim,rot);
+    box("sideWindowGlass",at(0,.075),[1.02,1.30,.045],glass,rot);
+    box("sideWindowTop",at(0,.79),[1.18,.08,.08],frame,rot);
+    box("sideWindowBottom",at(0,-.79),[1.18,.08,.08],frame,rot);
+    box("sideWindowLeft",at(-.55,.79),[.07,1.38,.08],frame,rot);
+    box("sideWindowRight",at(.55,.79),[.07,1.38,.08],frame,rot);
+    box("sideWindowSill",at(0,-.91),[1.28,.09,.20],concreteTrim,rot);
    }
   }
   for(let col=0;col<cols;col++){
    const lx=-w/2+1.25+col*2.5;
    const wx=x+lx*Math.cos(angle),wz=z+lx*Math.sin(angle);
    const rot=angle+Math.PI;
-   box("rearWindowRecess",[wx,y,wz+d/2+.035],[1.22,1.55,.07],trim,rot);
-   box("rearWindowGlass",[wx,y,wz+d/2+.08],[1.02,1.30,.045],glass,rot);
-   box("rearWindowTop",[wx,y+.69,wz+d/2+.12],[1.18,.08,.08],frame,rot);
-   box("rearWindowBottom",[wx,y-.69,wz+d/2+.12],[1.18,.08,.08],frame,rot);
-   box("rearWindowLeft",[wx-.55,y,wz+d/2+.12],[.07,1.38,.08],frame,rot);
-   box("rearWindowRight",[wx+.55,y,wz+d/2+.12],[.07,1.38,.08],frame,rot);
+   box("rearWindowRecess",[wx,y,wz+d/2+.055],[1.22,1.55,.07],trim,rot);
+   box("rearWindowGlass",[wx,y,wz+d/2+.12],[1.02,1.30,.045],glass,rot);
+   box("rearWindowTop",[wx,y+.69,wz+d/2+.16],[1.18,.08,.08],frame,rot);
+   box("rearWindowBottom",[wx,y-.69,wz+d/2+.16],[1.18,.08,.08],frame,rot);
+   box("rearWindowLeft",[wx-.55,y,wz+d/2+.16],[.07,1.38,.08],frame,rot);
+   box("rearWindowRight",[wx+.55,y,wz+d/2+.16],[.07,1.38,.08],frame,rot);
   }
  }
  // входная группа с козырьком, ступенями, дверью и боковым остеклением
@@ -316,27 +351,35 @@ function addCache(type,title,description,x,z){
 }
 function build(){
  scene=new BABYLON.Scene(engine);
- scene.clearColor=new BABYLON.Color4(.58,.68,.75,1);
- scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=.0018;scene.fogColor=new BABYLON.Color3(.58,.68,.75);
+ scene.clearColor=new BABYLON.Color4(.64,.75,.84,1);
+ scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=.00055;scene.fogColor=new BABYLON.Color3(.64,.74,.81);
  scene.imageProcessingConfiguration.toneMappingEnabled=true;
  scene.imageProcessingConfiguration.toneMappingType=BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;
- scene.imageProcessingConfiguration.exposure=1.05;
- scene.imageProcessingConfiguration.contrast=1.18;
- const hemi=new BABYLON.HemisphericLight("sky",V(0,1,0),scene);hemi.intensity=.48;
- hemi.groundColor=new BABYLON.Color3(.28,.30,.27);
- const sun=new BABYLON.DirectionalLight("sun",V(-.55,-1,.38),scene);
- sun.position=V(35,65,-28);sun.intensity=2.15;
- sun.diffuse=new BABYLON.Color3(1,.91,.78);
+ scene.imageProcessingConfiguration.exposure=1.15;
+ scene.imageProcessingConfiguration.contrast=1.08;
+ // Реальное HDR-окружение даёт отражения на стекле, кузове и мокрых поверхностях.
+ const hdr=new BABYLON.HDRCubeTexture("https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/sunset_jhbcentral_1k.hdr",scene,512,false,true,false,true);
+ scene.environmentTexture=hdr;scene.environmentIntensity=.9;
+ scene.createDefaultSkybox(hdr,true,1000,.18);
+ const hemi=new BABYLON.HemisphericLight("sky",V(0,1,0),scene);hemi.intensity=.92;
+ hemi.diffuse=new BABYLON.Color3(.78,.84,.91);
+ hemi.groundColor=new BABYLON.Color3(.38,.40,.34);
+ const sun=new BABYLON.DirectionalLight("sun",V(-.48,-1,.32),scene);
+ sun.position=V(45,70,-32);sun.intensity=1.65;
+ sun.diffuse=new BABYLON.Color3(1,.88,.72);
  sun.shadowMinZ=1;sun.shadowMaxZ=180;
  const shadows=new BABYLON.ShadowGenerator(2048,sun);
- shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=24;
- shadows.bias=.0005;shadows.normalBias=.025;
+ shadows.useContactHardeningShadow=true;
+ shadows.contactHardeningLightSizeUVRatio=.045;
+ shadows.bias=.00035;shadows.normalBias=.018;
+ shadows.setDarkness(.22);
  scene.metadata={shadowGenerator:shadows};
  makeRoads();makeCity();
  player=BABYLON.MeshBuilder.CreateCapsule("player",{height:1.8,radius:.38},scene);
  player.position=V(-4,.95,-4);player.material=mat("playerJacket","#bd8d61");
  camera=new BABYLON.ArcRotateCamera("camera",-Math.PI/2,1.15,8,player.position,scene);
- camera.attachControl(canvas,true);camera.lowerRadiusLimit=4;camera.upperRadiusLimit=15;camera.wheelPrecision=55;
+ camera.attachControl(canvas,true);camera.lowerRadiusLimit=4;camera.upperRadiusLimit=18;camera.wheelPrecision=45;
+ camera.minZ=.08;camera.maxZ=420;
  camera.lowerBetaLimit=.35;camera.upperBetaLimit=1.48;camera.panningSensibility=0;
  car=makeCar(0,0,"#496b7b",-Math.PI/2);
  makeCar(-22,-18,"#9a493b",0);makeCar(45,42,"#d0c5a5",Math.PI);
@@ -350,19 +393,29 @@ function build(){
  for(const mesh of scene.meshes){
   if(mesh.getTotalVertices&&mesh.getTotalVertices()>0){
    mesh.receiveShadows=true;
-   if(/apartmentBlock|roof$|treeTrunk|treeBranch|treeFoliage|lampPole|lampArm|lampFixture|carRoot|carLowerBody|garageRow|courtyardGrass|benchSeat/.test(mesh.name))shadows.addShadowCaster(mesh,true);
+   if(/apartmentBlock|buildingPlinth|roof$|treeTrunk|treeBranch|treeFoliage|lampPole|lampArm|lampFixture|carLowerBody|carHood|carTrunk|carCabin|garageRow|benchSeat/.test(mesh.name))shadows.addShadowCaster(mesh,true);
+   if(mesh.material&&mesh.material.freeze)mesh.material.freeze();
   }
  }
  // Постобработка: сглаживание, мягкое свечение и цветокоррекция.
  const pipeline=new BABYLON.DefaultRenderingPipeline("cinematic",true,scene,[camera]);
  pipeline.fxaaEnabled=true;
  pipeline.samples=4;
- pipeline.bloomEnabled=true;pipeline.bloomThreshold=.82;
- pipeline.bloomWeight=.12;pipeline.bloomKernel=48;
+ pipeline.bloomEnabled=true;pipeline.bloomThreshold=.88;
+ pipeline.bloomWeight=.08;pipeline.bloomKernel=48;
+ pipeline.chromaticAberrationEnabled=false;
+ pipeline.grainEnabled=false;
  pipeline.imageProcessingEnabled=true;
  pipeline.imageProcessing.toneMappingEnabled=true;
  pipeline.imageProcessing.toneMappingType=BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;
- pipeline.imageProcessing.exposure=1.05;pipeline.imageProcessing.contrast=1.18;
+ pipeline.imageProcessing.exposure=1.15;pipeline.imageProcessing.contrast=1.08;
+ if(BABYLON.SSAO2RenderingPipeline){
+  const ssao=new BABYLON.SSAO2RenderingPipeline("citySSAO",scene,{ssaoRatio:.5,blurRatio:.5},[camera]);
+  ssao.radius=2.2;ssao.totalStrength=.72;ssao.expensiveBlur=true;
+ }
+ // Зафиксировать статическую геометрию: меньше CPU-нагрузка на кадр.
+ for(const mesh of scene.meshes){if(mesh!==player&&mesh!==car&&mesh.isReady())mesh.freezeWorldMatrix();}
+
 }
 function notify(text){
  const e=document.getElementById("toast");e.textContent=text;e.classList.add("show");

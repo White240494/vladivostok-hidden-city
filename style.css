@@ -27,3 +27,5 @@ h1 span,.brand b{color:#e8a45c}
 .attribution{position:absolute;left:22px;bottom:18px;color:#c5cdd2;background:#101a22c9;padding:6px 9px;font-size:9px;letter-spacing:.3px;max-width:48vw}
 #worldStatus{display:block;color:#e8a45c;margin-top:12px;line-height:1.5}
 @media(max-width:650px){.attribution{left:9px;bottom:9px;font-size:8px;max-width:52vw}}
+
+.panel button:disabled{opacity:.55;cursor:wait;background:#778087;color:#111a20}

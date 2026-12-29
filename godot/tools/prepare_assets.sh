@@ -15,6 +15,8 @@ mkdir -p "$CHAR_DIR" "$VEHICLE_DIR" "$TMP_DIR"
 
 curl -fL --retry 3 --retry-delay 2 "$CHAR_URL" -o "$TMP_DIR/kinemiq-cc0-animations.zip"
 unzip -q -o "$TMP_DIR/kinemiq-cc0-animations.zip" -d "$TMP_DIR/character-pack"
+echo "KinemIQ GLB archive entries:"
+unzip -Z1 "$TMP_DIR/kinemiq-cc0-animations.zip" | grep -i "\\.glb$" | head -n 80 || true
 
 CHARACTER="$(find "$TMP_DIR/character-pack" -type f -iname '*mannequin*.glb' -print -quit)"
 if [[ -z "$CHARACTER" ]]; then

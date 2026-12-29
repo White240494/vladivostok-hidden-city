@@ -1,0 +1,67 @@
+(()=>{"use strict";
+const ROOT="./world/",TILE_ROOT=ROOT+"tiles/";
+const pointInRing=(x,z,ring)=>{let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if(((a[1]>z)!==(b[1]>z))&&(x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0]))inside=!inside;}return inside;};
+window.VladWorld={async load(scene){
+ const read=async path=>{const r=await fetch(ROOT+path,{cache:"no-cache"});if(!r.ok)throw new Error("Нет файла "+ROOT+path);return r.json();};
+ const [index,map,config]=await Promise.all([read("tiles/tiles.json"),read("map.json"),read("config.json")]);
+ if(!index.tiles||!index.tiles.length)throw new Error("Пустой список городских тайлов");
+ const tiles=index.tiles.map(t=>({...t,state:"idle",container:null})),loaded=new Map(),pending=new Map(),queue=[];
+ let active=0,disposed=false;
+ const distance=(t,p)=>Math.hypot(Math.max(t.min[0]-p.x,0,p.x-t.max[0]),Math.max(t.min[2]-p.z,0,p.z-t.max[2]));
+ const setStatus=value=>{const el=document.getElementById("worldStatus");if(el)el.textContent=value;};
+ const loadTile=async tile=>{
+  if(disposed||loaded.has(tile.id))return;
+  if(pending.has(tile.id))return pending.get(tile.id);
+  tile.state="loading";
+  const promise=(async()=>{
+   try{
+    const container=await BABYLON.SceneLoader.LoadAssetContainerAsync(TILE_ROOT,tile.id+".glb",scene);
+    if(disposed){container.dispose();return;}
+    container.addAllToScene();
+    const shadow=scene.metadata&&scene.metadata.shadowGenerator;
+    for(const mesh of container.meshes){
+     if(!mesh||!mesh.getTotalVertices||!mesh.getTotalVertices())continue;
+     mesh.receiveShadows=true;mesh.isPickable=false;mesh.checkCollisions=false;mesh.computeWorldMatrix(true);
+     if(shadow&&/Building|Landmark|Bridge|Tree/.test(mesh.name))shadow.addShadowCaster(mesh,true);
+     if(mesh.freezeWorldMatrix)mesh.freezeWorldMatrix();
+    }
+    tile.container=container;tile.state="loaded";loaded.set(tile.id,tile);
+   }catch(error){tile.state="idle";throw error;}
+   finally{pending.delete(tile.id);}
+  })();
+  pending.set(tile.id,promise);return promise;
+ };
+ const pump=()=>{while(active<2&&queue.length){const tile=queue.shift();if(loaded.has(tile.id)||pending.has(tile.id))continue;active++;loadTile(tile).catch(error=>console.warn("City tile failed:",tile.id,error)).finally(()=>{active--;pump();});}};
+ const enqueue=tile=>{if(!loaded.has(tile.id)&&!pending.has(tile.id)&&!queue.some(q=>q.id===tile.id))queue.push(tile);};
+ const heightAt=(x,z)=>{
+  const t=map.terrain;if(!t||!t.dm||!t.n)return 0;
+  const fx=Math.max(0,Math.min(t.n-1.00001,(x-t.x0)/t.step)),fz=Math.max(0,Math.min(t.n-1.00001,(z-t.z0)/t.step));
+  const ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,at=(row,col)=>t.dm[row*t.n+col]/10;
+  const a=at(iz,ix)*(1-tx)+at(iz,ix+1)*tx,b=at(iz+1,ix)*(1-tx)+at(iz+1,ix+1)*tx;
+  return a*(1-tz)+b*tz;
+ };
+ const isBlocked=(x,z,radius=.4)=>{
+  const bounds=map.bounds||[-300,-300,300,300];
+  if(x<bounds[0]+radius||z<bounds[1]+radius||x>bounds[2]-radius||z>bounds[3]-radius)return true;
+  const samples=[[0,0],[radius,0],[-radius,0],[0,radius],[0,-radius]];
+  for(const ring of map.buildings||[])if(samples.some(([dx,dz])=>pointInRing(x+dx,z+dz,ring)))return true;
+  return false;
+ };
+ const update=position=>{
+  if(disposed)return;
+  const needed=tiles.filter(t=>t.id!=="base"&&distance(t,position)<115).sort((a,b)=>distance(a,position)-distance(b,position));
+  for(const t of needed.slice(0,12))enqueue(t);
+  for(const t of tiles){if(t.id==="base"||t.state!=="loaded"||distance(t,position)<185)continue;t.container.removeAllFromScene();t.container.dispose();t.container=null;t.state="idle";loaded.delete(t.id);}
+  pump();
+ };
+ const base=tiles.find(t=>t.id==="base");if(!base)throw new Error("В карте нет базового тайла base.glb");
+ setStatus("Загрузка города: рельеф, дороги и здания…");
+ await loadTile(base);
+ const spawn=config.spawn||{x:0,z:0,heading:0};
+ const first=tiles.filter(t=>t.id!=="base"&&distance(t,{x:spawn.x,z:spawn.z})<115).sort((a,b)=>distance(a,spawn)-distance(b,spawn)).slice(0,4);
+ await Promise.all(first.map(loadTile));update({x:spawn.x,z:spawn.z});
+ setStatus("Город загружен · OpenStreetMap");
+ const attribution=document.getElementById("attribution");if(attribution)attribution.textContent=map.attribution||config.attribution||"© OpenStreetMap contributors";
+ return{map,config,spawn,tiles,update,heightAt,isBlocked,dispose(){disposed=true;for(const t of loaded.values()){t.container.removeAllFromScene();t.container.dispose();}loaded.clear();queue.length=0;}};
+}};
+})();

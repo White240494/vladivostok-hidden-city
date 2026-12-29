@@ -35,14 +35,14 @@ func _build_body() -> void:
 	var shoes := _mat(Color("#171b1e"), 0.8)
 	var shirt := _mat(Color("#a6a39a"), 0.9)
 
-	torso = _capsule("Jacket", 0.52, 0.34, 0.72, jacket)
+	torso = _capsule("Jacket", 0.32, 0.34, 0.82, jacket)
 	torso.position = Vector3(0, 1.18, 0)
 	_box("JacketFront", Vector3(0, 1.2, -0.17), Vector3(0.52, 0.48, 0.08), jacket)
-	var neck := _capsule("Neck", 0.14, 0.12, 0.18, skin)
+	var neck := _capsule("Neck", 0.10, 0.12, 0.22, skin)
 	neck.position = Vector3(0, 1.65, 0)
-	var head := _capsule("Head", 0.28, 0.22, 0.34, skin)
+	var head := _capsule("Head", 0.20, 0.22, 0.42, skin)
 	head.position = Vector3(0, 1.86, 0)
-	var hair := _capsule("Hair", 0.29, 0.23, 0.15, _mat(Color("#282421"), 0.95))
+	var hair := _capsule("Hair", 0.21, 0.23, 0.44, _mat(Color("#282421"), 0.95))
 	hair.position = Vector3(0, 2.03, 0.015)
 
 	left_leg = _limb("LeftLeg", Vector3(-0.17, 0.79, 0), 0.15, 0.72, pants)

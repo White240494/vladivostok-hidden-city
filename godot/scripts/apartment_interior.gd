@@ -91,6 +91,13 @@ func _build_entrance_door() -> void:
 	_box("DoorNumberPlate", Vector3(-1.35, 2.0, 4.88), Vector3(0.5, 0.22, 0.035), dark_metal, false)
 	_label("EntranceLabel", "ПОДЪЕЗД 1", Vector3(-1.35, 2.0, 4.84), 0.12, Color("#e7d4b8"))
 	_box("EntryMat", Vector3(0, 0.025, 4.25), Vector3(1.65, 0.045, 0.62), dark_metal, false)
+	_box("ExteriorConcreteLanding", Vector3(0, -0.08, 5.55), Vector3(2.35, 0.18, 1.45), concrete_material, true)
+	_box("ExteriorStepLower", Vector3(0, -0.19, 6.25), Vector3(2.15, 0.18, 0.45), concrete_material, true)
+	_box("ExteriorStepUpper", Vector3(0, -0.10, 5.95), Vector3(2.25, 0.12, 0.38), concrete_material, true)
+	_box("EntranceCanopy", Vector3(0, 2.55, 5.48), Vector3(2.45, 0.16, 1.35), dark_metal, false)
+	_rod("CanopySupportLeft", Vector3(-1.05, 0.1, 5.95), Vector3(-1.05, 2.5, 5.95), 0.045, painted_metal)
+	_rod("CanopySupportRight", Vector3(1.05, 0.1, 5.95), Vector3(1.05, 2.5, 5.95), 0.045, painted_metal)
+	_label("ExteriorEntranceNumber", "1", Vector3(0.92, 2.1, 5.0), 0.22, Color("#f0d7b1"))
 
 func _build_mailboxes_and_intercom() -> void:
 	_box("MailboxBackplate", Vector3(-3.82, 1.55, 2.5), Vector3(0.12, 1.55, 2.65), dark_metal, false)
@@ -113,7 +120,7 @@ func _build_mailboxes_and_intercom() -> void:
 func _build_stairs() -> void:
 	var stair_mat := _material(Color("#8d8980"), 0.9, 0.0)
 	var tread_mat := _material(Color("#a6a092"), 0.86, 0.0)
-	for flight in range(3):
+	for flight in range(2):
 		var base_y := float(flight) * 2.85
 		var z_side := -1.65 if flight % 2 == 0 else 1.65
 		for step in range(13):

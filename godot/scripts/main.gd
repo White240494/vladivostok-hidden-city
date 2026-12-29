@@ -523,7 +523,7 @@ func _update_hud() -> void:
 		return
 	hud_label.text = "VLADIVOSTOK  ·  HIDDEN CITY"
 	mission_label.text = "ЗАДАНИЕ  ·  " + ("Двор обследован — все находки собраны" if found_count >= caches.size() else "Найди тайники: %d / %d" % [found_count, caches.size()])
-	var items: Array[String] = []
+	var items := PackedStringArray()
 	for item_name in inventory.keys():
 		items.append("%s × %d" % [str(item_name), int(inventory[item_name])])
 	inventory_label.text = "ИНВЕНТАРЬ  ·  " + (", ".join(items) if not items.is_empty() else "пусто")

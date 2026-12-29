@@ -21,6 +21,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install download utilities
+        run: apt-get update && apt-get install -y curl unzip
+
       - name: Download CC0 character, animations and vehicle assets
         shell: bash
         run: bash godot/tools/prepare_assets.sh

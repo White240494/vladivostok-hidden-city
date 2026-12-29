@@ -20,6 +20,7 @@ var inventory_label: Label
 var prompt_label: Label
 var status_label: Label
 var speed_label: Label
+var toast_label: Label
 var caches: Array[Dictionary] = []
 var inventory: Dictionary = {}
 var tile_records: Array[Dictionary] = []
@@ -56,8 +57,8 @@ func _process(delta: float) -> void:
 	_update_hud()
 	if toast_timer > 0.0:
 		toast_timer -= delta
-		if toast_timer <= 0.0:
-			toast_label_clear()
+		if toast_timer <= 0.0 and is_instance_valid(toast_label):
+			toast_label.visible = false
 
 func _setup_environment() -> void:
 	var environment := Environment.new()
@@ -510,6 +511,18 @@ func _setup_hud() -> void:
 	prompt_label.offset_bottom = -22
 	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(prompt_label)
+	toast_label = _new_label("", 17, Color("#f4eee5"))
+	toast_label.anchor_left = 0.5
+	toast_label.anchor_right = 0.5
+	toast_label.anchor_top = 0.18
+	toast_label.anchor_bottom = 0.18
+	toast_label.offset_left = -300
+	toast_label.offset_right = 300
+	toast_label.offset_top = 0
+	toast_label.offset_bottom = 42
+	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_label.visible = false
+	root.add_child(toast_label)
 
 func _new_label(text_value: String, size: int, color: Color) -> Label:
 	var label := Label.new()
@@ -538,12 +551,9 @@ func _update_hud() -> void:
 func _show_toast(message: String) -> void:
 	toast_text = message
 	toast_timer = 3.0
-	if prompt_label:
-		prompt_label.text = message
-
-func toast_label_clear() -> void:
-	if prompt_label and not driving:
-		prompt_label.text = "WASD — движение  ·  SHIFT — бег  ·  E — осмотр  ·  F — автомобиль"
+	if is_instance_valid(toast_label):
+		toast_label.text = message
+		toast_label.visible = true
 
 func _terrain_height(x: float, z: float) -> float:
 	var terrain: Dictionary = map_data.get("terrain", {})

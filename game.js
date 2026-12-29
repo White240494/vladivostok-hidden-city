@@ -146,14 +146,14 @@ function makeBuilding(x,z,w,d,h,n,angle=0){
     const rot=angle+side*Math.PI/2;
     const cx=x+side*(w/2+.055)*Math.cos(angle)+localZ*Math.sin(angle);
     const cz=z-side*(w/2+.055)*Math.sin(angle)+localZ*Math.cos(angle);
-    const at=(u,depth=0)=>[cx+u*Math.cos(rot)+depth*Math.sin(rot),y,cz-u*Math.sin(rot)+depth*Math.cos(rot)];
-    box("sideWindowRecess",at(0,.01),[1.22,1.55,.07],trim,rot);
-    box("sideWindowGlass",at(0,.075),[1.02,1.30,.045],glass,rot);
-    box("sideWindowTop",at(0,.79),[1.18,.08,.08],frame,rot);
-    box("sideWindowBottom",at(0,-.79),[1.18,.08,.08],frame,rot);
-    box("sideWindowLeft",at(-.55,.79),[.07,1.38,.08],frame,rot);
-    box("sideWindowRight",at(.55,.79),[.07,1.38,.08],frame,rot);
-    box("sideWindowSill",at(0,-.91),[1.28,.09,.20],concreteTrim,rot);
+    const at=(u,dy=0,depth=0)=>[cx+u*Math.cos(rot)+depth*Math.sin(rot),y+dy,cz-u*Math.sin(rot)+depth*Math.cos(rot)];
+    box("sideWindowRecess",at(0,0,.01),[1.22,1.55,.07],trim,rot);
+    box("sideWindowGlass",at(0,0,.075),[1.02,1.30,.045],glass,rot);
+    box("sideWindowTop",at(0,.69,.08),[1.18,.08,.08],frame,rot);
+    box("sideWindowBottom",at(0,-.69,.08),[1.18,.08,.08],frame,rot);
+    box("sideWindowLeft",at(-.55,0,.08),[.07,1.38,.08],frame,rot);
+    box("sideWindowRight",at(.55,0,.08),[.07,1.38,.08],frame,rot);
+    box("sideWindowSill",at(0,-.80,.15),[1.28,.09,.20],concreteTrim,rot);
    }
   }
   for(let col=0;col<cols;col++){
@@ -194,7 +194,7 @@ function makeTree(x,z){
  }
  const clusters=[[-.65,2.9,0,1.8], [.55,3.05,.15,1.9],[0,3.55,-.35,2.1],[0,2.65,.65,1.7],[-.2,3.2,-.75,1.55]];
  clusters.forEach((p,i)=>{
-  const crown=BABYLON.MeshBuilder.CreateSphere("treeFoliage",{diameter:p[3],segments:12},scene);
+  const crown=BABYLON.MeshBuilder.CreateSphere("treeFoliage",{radius:p[3]/2,subdivisions:2},scene);
   crown.position=V(x+p[0],p[1],z+p[2]);crown.scaling.y=.82;crown.material=[leafA,leafB,leafC][i%3];
  });
 }
@@ -216,10 +216,14 @@ function makeCar(x,z,color="#496b7b",angle=-Math.PI/2){
  function part(name,pos,size,material,rot=0){
   const m=box(name,[0,0,0],size,material,rot);m.parent=root;m.position=V(...pos);return m;
  }
- // кузов с выраженными капотом, багажником, бамперами и боковыми порогами
- part("carLowerBody",[0,.82,0],[2.02,.58,4.18],paint);
- part("carHood",[0,1.08,-1.42],[1.94,.18,1.18],paint);
- part("carTrunk",[0,1.08,1.48],[1.92,.20,1.02],paint);
+ function smoothPart(name,pos,scale,material){
+  const m=BABYLON.MeshBuilder.CreateSphere(name,{diameter:2,segments:32},scene);
+  m.parent=root;m.position=V(...pos);m.scaling.set(...scale);m.material=material;return m;
+ }
+ // Скруглённый несущий кузов вместо коробчатого блока.
+ smoothPart("carLowerBody",[0,.83,0],[1.0,.38,2.08],paint);
+ smoothPart("carHood",[0,1.03,-1.34],[.94,.13,.68],paint);
+ smoothPart("carTrunk",[0,1.03,1.43],[.93,.13,.54],paint);
  part("frontBumper",[0,.62,-2.12],[2.08,.24,.20],chrome);
  part("rearBumper",[0,.62,2.12],[2.08,.24,.20],chrome);
  for(const side of [-1,1]){
@@ -229,8 +233,8 @@ function makeCar(x,z,color="#496b7b",angle=-Math.PI/2){
   part("doorHandleRear",[side*1.025,1.03,.82],[.035,.07,.24],chrome);
  }
  // салон и остекление
- part("carCabin",[0,1.52,-.12],[1.62,.88,2.05],glass);
- part("roof",[0,2.02,-.10],[1.58,.12,1.88],paint);
+ smoothPart("carCabin",[0,1.48,-.10],[.79,.40,1.02],glass);
+ smoothPart("roof",[0,1.82,-.10],[.75,.075,.84],paint);
  part("windshield",[0,1.58,-1.18],[1.48,.70,.055],glass,-.16);
  part("rearWindow",[0,1.58,.93],[1.45,.68,.055],glass,.16);
  for(const side of [-1,1]){
@@ -414,7 +418,11 @@ function build(){
   ssao.radius=2.2;ssao.totalStrength=.72;ssao.expensiveBlur=true;
  }
  // Зафиксировать статическую геометрию: меньше CPU-нагрузка на кадр.
- for(const mesh of scene.meshes){if(mesh!==player&&mesh!==car&&mesh.isReady())mesh.freezeWorldMatrix();}
+ for(const mesh of scene.meshes){
+  let node=mesh.parent,movingWithCar=false;
+  while(node){if(node===car){movingWithCar=true;break;}node=node.parent;}
+  if(mesh!==player&&!movingWithCar&&mesh.isReady())mesh.freezeWorldMatrix();
+ }
 
 }
 function notify(text){

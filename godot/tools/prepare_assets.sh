@@ -15,6 +15,9 @@ mkdir -p "$CHAR_DIR" "$VEHICLE_DIR" "$TMP_DIR"
 curl -fL --retry 3 --retry-delay 2 "$CHAR_URL" -o "$CHAR_DIR/player.glb"
 curl -fL --retry 3 --retry-delay 2 "$CAR_URL" -o "$VEHICLE_DIR/hot_hatch.glb"
 
+npm install --prefix "$ROOT" --no-save --no-audit --no-fund @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer
+node "$ROOT/tools/normalize_gltf.mjs" "$CHAR_DIR/player.glb" "$VEHICLE_DIR/hot_hatch.glb"
+
 if [[ "$(head -c 4 "$CHAR_DIR/player.glb")" != "glTF" ]]; then
   echo "Character download is not a valid GLB file"
   exit 1

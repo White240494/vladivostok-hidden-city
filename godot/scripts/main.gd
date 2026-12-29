@@ -392,7 +392,7 @@ func _update_weather(delta: float) -> void:
 		is_raining = randf() < 0.38
 		rain.emitting = is_raining
 		_show_toast("Погода изменилась: " + ("дождь" if is_raining else "облачно"))
-	if rain and player:
+	if is_instance_valid(rain) and is_instance_valid(player):
 		rain.global_position = (vehicle.global_position if driving else player.global_position) + Vector3(0, 14, 0)
 
 func _update_day_cycle(delta: float) -> void:
@@ -530,7 +530,7 @@ func _update_hud() -> void:
 	var daylight := clampf(sin(day_clock * TAU - PI * 0.5) * 0.5 + 0.5, 0.0, 1.0)
 	var time_name := "ночь" if daylight < 0.16 else ("вечер" if daylight < 0.36 else ("утро" if daylight < 0.62 else "день"))
 	status_label.text = "ПОГОДА  ·  %s    ВРЕМЯ  ·  %s" % ["дождь" if is_raining else "переменная облачность", time_name]
-	if driving and vehicle:
+	if driving and is_instance_valid(vehicle):
 		speed_label.text = "ЗА РУЛЁМ  ·  %d км/ч" % int(vehicle.linear_velocity.length() * 3.6)
 	else:
 		speed_label.text = "ПЕШКОМ  ·  %d км/ч" % int(player.velocity.length() * 3.6 if player else 0)

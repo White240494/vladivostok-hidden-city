@@ -42,20 +42,21 @@ jobs:
         working-directory: ${{ runner.temp }}/wasteland-builder
         run: >-
           python wasteland.py build vladivostok
-          --only fetch,terrain,prepare,textures,blender,export,pack
+          --only fetch,terrain,prepare,textures,blender,export,tiles,pack
       - name: Install generated world
         shell: bash
         run: |
+          rm -rf world/tiles
           mkdir -p world/tiles
-          cp "$RUNNER_TEMP/wasteland-builder/cities/vladivostok/build/raw/tiles.json" world/tiles/tiles.json
-          find "$RUNNER_TEMP/wasteland-builder/cities/vladivostok/build/raw" -maxdepth 1 -type f -name '*.glb' ! -name 'materials_*.glb' -exec cp {} world/tiles/ \;
+          cp -a "$RUNNER_TEMP/wasteland-builder/cities/vladivostok/pack/tiles/." world/tiles/
           cp "$RUNNER_TEMP/wasteland-builder/cities/vladivostok/pack/map.json" world/map.json
           cp "$RUNNER_TEMP/wasteland-builder/cities/vladivostok/pack/config.json" world/config.json
           cp "$RUNNER_TEMP/wasteland-builder/THIRD_PARTY.md" world/WASTELAND-BUILDER-THIRD-PARTY.md
           test -s world/tiles/base.glb
+          test -s world/tiles/materials.glb
           test -s world/tiles/tiles.json
-          test -s world/map.json
-          echo "Generated GLB tiles: $(find world/tiles -maxdepth 1 -name '*.glb' | wc -l)"
+          echo "Optimized GLB tiles: $(find world/tiles -maxdepth 1 -name '*.glb' | wc -l)"
+          echo "Shared PBR material library: $(du -h world/tiles/materials.glb | cut -f1)"
           du -sh world
       - name: Commit generated world
         shell: bash

@@ -329,6 +329,14 @@ function makeCity(){
  const hill=mat("distantHill","#52665a");
  for(let i=0;i<8;i++)box("hillside",[ -82+i*23,5+i%3*3,88+i*2],[27,14+i%3*5,18],hill);
 }
+function findOpenSpot(x,z,radius=1.2,maxRadius=30){
+ if(!cityWorld||!cityWorld.isBlocked(x,z,radius))return {x,z};
+ for(let d=3;d<=maxRadius;d+=3)for(let a=0;a<Math.PI*2;a+=Math.PI/4){
+  const px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d;
+  if(!cityWorld.isBlocked(px,pz,radius))return {x:px,z:pz};
+ }
+ return {x,z};
+}
 function addCache(type,title,description,x,z){
  const before=new Set(scene.meshes);
  const metal=mat("cacheMetal","#687477"),dark=mat("cacheDark","#242a2b"),bright=mat("cacheHint","#e0a35c",true);
@@ -397,16 +405,20 @@ async function build(){
  camera.attachControl(canvas,true);camera.lowerRadiusLimit=4;camera.upperRadiusLimit=18;camera.wheelPrecision=45;
  camera.minZ=.08;camera.maxZ=420;
  camera.lowerBetaLimit=.35;camera.upperBetaLimit=1.48;camera.panningSensibility=0;
- car=makeCar(spawn.x+4,spawn.z+2,"#496b7b",Math.PI+(spawn.heading||0));
+ const carSpot=findOpenSpot(spawn.x+4,spawn.z+2,1.5,35);
+ car=makeCar(carSpot.x,carSpot.z,"#496b7b",Math.PI+(spawn.heading||0));
  if(cityWorld)car.position.y=cityWorld.heightAt(car.position.x,car.position.z);
- const parkedCarA=makeCar(spawn.x-22,spawn.z-18,"#9a493b",0);
- const parkedCarB=makeCar(spawn.x+45,spawn.z+42,"#d0c5a5",Math.PI);
+ const parkedSpotA=findOpenSpot(spawn.x-22,spawn.z-18,1.5,45);
+ const parkedSpotB=findOpenSpot(spawn.x+45,spawn.z+42,1.5,45);
+ const parkedCarA=makeCar(parkedSpotA.x,parkedSpotA.z,"#9a493b",0);
+ const parkedCarB=makeCar(parkedSpotB.x,parkedSpotB.z,"#d0c5a5",Math.PI);
  if(cityWorld){parkedCarA.position.y=cityWorld.heightAt(parkedCarA.position.x,parkedCarA.position.z);parkedCarB.position.y=cityWorld.heightAt(parkedCarB.position.x,parkedCarB.position.z);}
- addCache("stone","Под камнем","Во дворе что-то спрятано под расшатанной плитой.",spawn.x-5,spawn.z-4);
- addCache("magnet","Магнитный тайник","Небольшой контейнер закреплён на металлических перилах.",spawn.x-34,spawn.z+4);
- addCache("bin","Старая урна","Внутри обнаружилась забытая кем-то находка.",spawn.x+8,spawn.z+5);
- addCache("buried","Прикоп","Небольшой холмик земли выглядит подозрительно.",spawn.x-48,spawn.z+20);
- addCache("porch","Секрет подъезда","За старым почтовым ящиком лежит свёрток.",spawn.x+34,spawn.z-18);
+ const cacheSpot=(dx,dz)=>findOpenSpot(spawn.x+dx,spawn.z+dz,1.1,28);
+ let p=cacheSpot(-5,-4);addCache("stone","Под камнем","Во дворе что-то спрятано под расшатанной плитой.",p.x,p.z);
+ p=cacheSpot(-34,4);addCache("magnet","Магнитный тайник","Небольшой контейнер закреплён на металлических перилах.",p.x,p.z);
+ p=cacheSpot(8,5);addCache("bin","Старая урна","Внутри обнаружилась забытая кем-то находка.",p.x,p.z);
+ p=cacheSpot(-48,20);addCache("buried","Прикоп","Небольшой холмик земли выглядит подозрительно.",p.x,p.z);
+ p=cacheSpot(34,-18);addCache("porch","Секрет подъезда","За старым почтовым ящиком лежит свёрток.",p.x,p.z);
  scene.onBeforeRenderObservable.add(update);
  // Настраиваем тени после создания всей геометрии.
  for(const mesh of scene.meshes){

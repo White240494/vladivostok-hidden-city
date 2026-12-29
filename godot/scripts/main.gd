@@ -211,7 +211,7 @@ func _create_apartment_interior() -> void:
 	apartment_interior = Node3D.new()
 	apartment_interior.name = "DetailedRussianApartmentEntrance"
 	apartment_interior.set_script(APARTMENT_SCRIPT)
-	apartment_interior.position = Vector3(x, ground_y, z)
+	apartment_interior.position = Vector3(x, ground_y + 0.25, z)
 	world_root.add_child(apartment_interior)
 	apartment_interior.visible = true
 	apartment_door_position = apartment_interior.global_position + Vector3(0, 0, 5.2)
@@ -231,7 +231,7 @@ func _toggle_apartment() -> void:
 	exterior_return_position = player.global_position
 	apartment_interior.visible = true
 	inside_apartment = true
-	player.global_position = apartment_interior.global_position + Vector3(0, 1.0, 3.8)
+	player.global_position = apartment_interior.global_position + Vector3(0, 0.05, 3.8)
 	player.velocity = Vector3.ZERO
 	_show_toast("Подъезд жилого дома. G — выйти во двор.")
 
@@ -379,7 +379,7 @@ func _toggle_vehicle() -> void:
 		return
 	if driving:
 		var exit_position := vehicle.global_position + vehicle.global_transform.basis.x * 2.2
-		player.global_position = exit_position + Vector3(0, 1.0, 0)
+		player.global_position = Vector3(exit_position.x, _terrain_height(exit_position.x, exit_position.z) + 0.05, exit_position.z)
 		player.set_physics_process(true)
 		player.visible = true
 		var player_camera := player.get("camera") as Camera3D

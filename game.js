@@ -406,7 +406,7 @@ async function build(){
  camera.minZ=.08;camera.maxZ=420;
  camera.lowerBetaLimit=.35;camera.upperBetaLimit=1.48;camera.panningSensibility=0;
  const carSpot=findOpenSpot(spawn.x+4,spawn.z+2,1.5,35);
- car=makeCar(carSpot.x,carSpot.z,"#496b7b",Math.PI+(spawn.heading||0));
+ car=makeCar(carSpot.x,carSpot.z,"#496b7b",spawn.heading||0);
  if(cityWorld)car.position.y=cityWorld.heightAt(car.position.x,car.position.z);
  const parkedSpotA=findOpenSpot(spawn.x-22,spawn.z-18,1.5,45);
  const parkedSpotB=findOpenSpot(spawn.x+45,spawn.z+42,1.5,45);
@@ -493,7 +493,7 @@ function update(){
   const steer=(keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0);
   if(forward){
    car.rotation.y+=steer*dt*1.55*(forward>0?1:-1);
-   const direction=V(Math.sin(car.rotation.y),0,Math.cos(car.rotation.y));
+   const direction=V(-Math.sin(car.rotation.y),0,-Math.cos(car.rotation.y));
    const next=car.position.add(direction.scale(forward*dt*14));
    if(!blocked(next,1.2)){car.position.copyFrom(next);if(cityWorld)car.position.y=cityWorld.heightAt(next.x,next.z);}
   }

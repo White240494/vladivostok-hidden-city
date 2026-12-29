@@ -2,30 +2,35 @@
 const ROOT="./world/",TILE_ROOT=ROOT+"tiles/";
 const pointInRing=(x,z,ring)=>{let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if(((a[1]>z)!==(b[1]>z))&&(x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0]))inside=!inside;}return inside;};
 window.VladWorld={async load(scene){
- const read=async path=>{const r=await fetch(ROOT+path,{cache:"no-cache"});if(!r.ok)throw new Error("Нет файла "+ROOT+path);return r.json();};
+ const setStatus=value=>{const el=document.getElementById("worldStatus");if(el)el.textContent=value;};
+ const withTimeout=(promise,ms,label)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+" — превышено время ожидания "+Math.round(ms/1000)+" сек.")),ms))]);
+ setStatus("Подключение к данным города…");
+ const read=async path=>{const r=await withTimeout(fetch(ROOT+path,{cache:"no-cache"}),20000,"Загрузка "+path);if(!r.ok)throw new Error("Нет файла "+ROOT+path+" (HTTP "+r.status+")");return withTimeout(r.json(),20000,"Чтение "+path);};
  const [index,map,config]=await Promise.all([read("tiles/tiles.json"),read("map.json"),read("config.json")]);
+ setStatus("Данные города получены · "+index.tiles.length+" тайлов. Подготовка графики…");
  if(!index.tiles||!index.tiles.length)throw new Error("Пустой список городских тайлов");
  // Optimized city tiles share one PBR material library instead of embedding duplicate textures.
  const sharedMaterials=new Map();
  let materialLibrary=null;
  try{
-  materialLibrary=await BABYLON.SceneLoader.LoadAssetContainerAsync(TILE_ROOT,"materials.glb",scene);
+  setStatus("Загрузка облегчённых PBR-материалов…");
+  materialLibrary=await withTimeout(BABYLON.SceneLoader.LoadAssetContainerAsync(TILE_ROOT,"materials-mobile.glb",scene),25000,"PBR-материалы");
   materialLibrary.addAllToScene();
   for(const material of materialLibrary.materials)sharedMaterials.set(material.name,material);
   for(const mesh of materialLibrary.meshes){mesh.setEnabled(false);mesh.isPickable=false;}
   const status=document.getElementById("worldStatus");if(status)status.textContent="PBR-материалы загружены · "+sharedMaterials.size;
- }catch(error){console.warn("Shared PBR material library could not be loaded:",error);}
+ }catch(error){console.warn("Shared PBR material library could not be loaded:",error);setStatus("PBR-библиотека пропущена · загружаем геометрию города…");}
  const tiles=index.tiles.map(t=>({...t,state:"idle",container:null})),loaded=new Map(),pending=new Map(),queue=[];
  let active=0,disposed=false;
  const distance=(t,p)=>Math.hypot(Math.max(t.min[0]-p.x,0,p.x-t.max[0]),Math.max(t.min[2]-p.z,0,p.z-t.max[2]));
- const setStatus=value=>{const el=document.getElementById("worldStatus");if(el)el.textContent=value;};
  const loadTile=async tile=>{
   if(disposed||loaded.has(tile.id))return;
   if(pending.has(tile.id))return pending.get(tile.id);
   tile.state="loading";
   const promise=(async()=>{
    try{
-    const container=await BABYLON.SceneLoader.LoadAssetContainerAsync(TILE_ROOT,tile.id+".glb",scene);
+    setStatus(tile.id==="base"?"Загрузка базовой геометрии города…":"Загрузка района: "+tile.id);
+    const container=await withTimeout(BABYLON.SceneLoader.LoadAssetContainerAsync(TILE_ROOT,tile.id+".glb",scene),45000,"Городской тайл "+tile.id);
     if(disposed){container.dispose();return;}
     container.addAllToScene();
     for(const mesh of container.meshes){

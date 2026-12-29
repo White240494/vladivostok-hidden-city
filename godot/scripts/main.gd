@@ -359,6 +359,8 @@ func _search_cache() -> void:
 	if driving or nearby_cache.is_empty():
 		return
 	var cache := nearby_cache
+	if player.has_method("play_pickup_animation"):
+		player.call("play_pickup_animation")
 	cache["found"] = true
 	var node: Node3D = cache["node"]
 	if is_instance_valid(node):

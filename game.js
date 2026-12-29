@@ -1,8 +1,10 @@
 (()=>{
 "use strict";
 const canvas=document.getElementById("game");
-const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true,powerPreference:"high-performance"});
-engine.setHardwareScalingLevel(1/Math.min(window.devicePixelRatio||1,1.5));
+const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:false,antialias:false,powerPreference:"high-performance"});
+// Render at CSS resolution first; an adaptive scaler below raises the scale only if FPS drops.
+engine.setHardwareScalingLevel(1);
+let adaptiveScale=1,lastPerfCheck=0,lastMapDraw=0;
 let scene,camera,player,car,cityWorld=null,driving=false,nearby=null,found=0,toastTimer,lastPos;
 const keys=Object.create(null),spots=[],solids=[];
 const V=(x,y,z)=>new BABYLON.Vector3(x,y,z);
@@ -385,11 +387,12 @@ async function build(){
  sun.position=V(45,70,-32);sun.intensity=1.65;
  sun.diffuse=new BABYLON.Color3(1,.88,.72);
  sun.shadowMinZ=1;sun.shadowMaxZ=180;
- const shadows=new BABYLON.ShadowGenerator(2048,sun);
- shadows.useContactHardeningShadow=true;
- shadows.contactHardeningLightSizeUVRatio=.045;
- shadows.bias=.00035;shadows.normalBias=.018;
- shadows.setDarkness(.22);
+ const shadows=new BABYLON.ShadowGenerator(1024,sun);
+ shadows.useContactHardeningShadow=false;
+ shadows.usePercentageCloserFiltering=true;
+ shadows.filteringQuality=BABYLON.ShadowGenerator.QUALITY_LOW;
+ shadows.bias=.00045;shadows.normalBias=.02;
+ shadows.setDarkness(.30);
  scene.metadata={shadowGenerator:shadows};
  try{
   cityWorld=await window.VladWorld.load(scene);
@@ -425,7 +428,7 @@ async function build(){
  // Настраиваем тени после создания всей геометрии.
  for(const mesh of scene.meshes){
   if(mesh.getTotalVertices&&mesh.getTotalVertices()>0){
-   mesh.receiveShadows=true;
+   mesh.receiveShadows=false;
    if(/apartmentBlock|buildingPlinth|roof$|treeTrunk|treeBranch|treeFoliage|lampPole|lampArm|lampFixture|carLowerBody|carHood|carTrunk|carCabin|garageRow|benchSeat/.test(mesh.name))shadows.addShadowCaster(mesh,true);
    if(mesh.material&&mesh.material.freeze)mesh.material.freeze();
   }
@@ -433,19 +436,16 @@ async function build(){
  // Постобработка: сглаживание, мягкое свечение и цветокоррекция.
  const pipeline=new BABYLON.DefaultRenderingPipeline("cinematic",true,scene,[camera]);
  pipeline.fxaaEnabled=true;
- pipeline.samples=4;
- pipeline.bloomEnabled=true;pipeline.bloomThreshold=.88;
- pipeline.bloomWeight=.08;pipeline.bloomKernel=48;
+ pipeline.samples=1;
+ pipeline.bloomEnabled=false;
  pipeline.chromaticAberrationEnabled=false;
  pipeline.grainEnabled=false;
  pipeline.imageProcessingEnabled=true;
  pipeline.imageProcessing.toneMappingEnabled=true;
  pipeline.imageProcessing.toneMappingType=BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;
  pipeline.imageProcessing.exposure=1.15;pipeline.imageProcessing.contrast=1.08;
- if(BABYLON.SSAO2RenderingPipeline){
-  const ssao=new BABYLON.SSAO2RenderingPipeline("citySSAO",scene,{ssaoRatio:.5,blurRatio:.5},[camera]);
-  ssao.radius=2.2;ssao.totalStrength=.72;ssao.expensiveBlur=true;
- }
+ // SSAO was removed from the default preset: the full-screen blur pass was a major FPS cost.
+ scene.skipPointerMovePicking=true;
  // Зафиксировать статическую геометрию: меньше CPU-нагрузка на кадр.
  const startButton=document.getElementById("startButton");if(startButton)startButton.disabled=false;
  const status=document.getElementById("worldStatus");
@@ -524,7 +524,8 @@ function update(){
  const prompt=document.getElementById("prompt");
  prompt.classList.toggle("hidden",!nearby);
  if(nearby)prompt.textContent="E — осмотреть: "+nearby.title;
- drawMap();
+ const now=performance.now();
+ if(now-lastMapDraw>160){drawMap();lastMapDraw=now;}
 }
 function interact(){
  if(driving){
@@ -561,6 +562,13 @@ build().then(()=>{
  engine.resize();
  engine.runRenderLoop(()=>{
   if(scene&&scene.activeCamera)scene.render();
+  const now=performance.now();
+  if(now-lastPerfCheck>2500){
+   const fps=engine.getFps();
+   if(fps<42&&adaptiveScale<1.6){adaptiveScale=Math.min(1.6,adaptiveScale+.15);engine.setHardwareScalingLevel(adaptiveScale);}
+   else if(fps>58&&adaptiveScale>1){adaptiveScale=Math.max(1,adaptiveScale-.1);engine.setHardwareScalingLevel(adaptiveScale);}
+   lastPerfCheck=now;
+  }
  });
 }).catch(error=>{
  console.error("Game initialization failed:",error);

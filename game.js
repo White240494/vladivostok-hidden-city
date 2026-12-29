@@ -3,7 +3,7 @@
 const canvas=document.getElementById("game");
 const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true,powerPreference:"high-performance"});
 engine.setHardwareScalingLevel(1/Math.min(window.devicePixelRatio||1,1.5));
-let scene,camera,player,car,driving=false,nearby=null,found=0,toastTimer,lastPos;
+let scene,camera,player,car,cityWorld=null,driving=false,nearby=null,found=0,toastTimer,lastPos;
 const keys=Object.create(null),spots=[],solids=[];
 const V=(x,y,z)=>new BABYLON.Vector3(x,y,z);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -330,6 +330,7 @@ function makeCity(){
  for(let i=0;i<8;i++)box("hillside",[ -82+i*23,5+i%3*3,88+i*2],[27,14+i%3*5,18],hill);
 }
 function addCache(type,title,description,x,z){
+ const before=new Set(scene.meshes);
  const metal=mat("cacheMetal","#687477"),dark=mat("cacheDark","#242a2b"),bright=mat("cacheHint","#e0a35c",true);
  let anchor;
  if(type==="stone"){
@@ -351,9 +352,11 @@ function addCache(type,title,description,x,z){
   box("mailbox",[x,.95,z-.2],[.55,.65,.3],mat("mailbox","#53636a"));
   anchor=box("mailSlot",[x,1.05,z-.39],[.25,.08,.025],bright);
  }
+ const groundY=cityWorld?cityWorld.heightAt(x,z):0;
+ for(const mesh of scene.meshes)if(!before.has(mesh))mesh.position.y+=groundY;
  spots.push({type,title,description,x,z,anchor,found:false});
 }
-function build(){
+async function build(){
  scene=new BABYLON.Scene(engine);
  scene.clearColor=new BABYLON.Color4(.64,.75,.84,1);
  scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=.00055;scene.fogColor=new BABYLON.Color3(.64,.74,.81);
@@ -378,20 +381,27 @@ function build(){
  shadows.bias=.00035;shadows.normalBias=.018;
  shadows.setDarkness(.22);
  scene.metadata={shadowGenerator:shadows};
- makeRoads();makeCity();
+ try{
+  cityWorld=await window.VladWorld.load(scene);
+ }catch(error){
+  console.warn("Open city world is not installed yet; using the prototype district.",error);
+  cityWorld=null;makeRoads();makeCity();
+  const status=document.getElementById("worldStatus");if(status)status.textContent="Пока загружен тестовый район · запустите Build Vladivostok World в GitHub Actions";
+ }
+ const spawn=cityWorld?cityWorld.spawn:{x:-4,z:-4,heading:0};
  player=BABYLON.MeshBuilder.CreateCapsule("player",{height:1.8,radius:.38},scene);
- player.position=V(-4,.95,-4);player.material=mat("playerJacket","#bd8d61");
+ player.position=V(spawn.x,(cityWorld?cityWorld.heightAt(spawn.x,spawn.z):0)+.95,spawn.z);player.material=mat("playerJacket","#bd8d61");
  camera=new BABYLON.ArcRotateCamera("camera",-Math.PI/2,1.15,8,player.position,scene);
  camera.attachControl(canvas,true);camera.lowerRadiusLimit=4;camera.upperRadiusLimit=18;camera.wheelPrecision=45;
  camera.minZ=.08;camera.maxZ=420;
  camera.lowerBetaLimit=.35;camera.upperBetaLimit=1.48;camera.panningSensibility=0;
- car=makeCar(0,0,"#496b7b",-Math.PI/2);
- makeCar(-22,-18,"#9a493b",0);makeCar(45,42,"#d0c5a5",Math.PI);
- addCache("stone","Под камнем","Во дворе что-то спрятано под расшатанной плитой.",-5,-4);
- addCache("magnet","Магнитный тайник","Небольшой контейнер закреплён на металлических перилах.",-34,4);
- addCache("bin","Старая урна","Внутри обнаружилась забытая кем-то находка.",8,5);
- addCache("buried","Прикоп","Небольшой холмик земли выглядит подозрительно.",-48,20);
- addCache("porch","Секрет подъезда","За старым почтовым ящиком лежит свёрток.",34,-18);
+ car=makeCar(spawn.x+4,spawn.z+2,"#496b7b",Math.PI+(spawn.heading||0));
+ makeCar(spawn.x-22,spawn.z-18,"#9a493b",0);makeCar(spawn.x+45,spawn.z+42,"#d0c5a5",Math.PI);
+ addCache("stone","Под камнем","Во дворе что-то спрятано под расшатанной плитой.",spawn.x-5,spawn.z-4);
+ addCache("magnet","Магнитный тайник","Небольшой контейнер закреплён на металлических перилах.",spawn.x-34,spawn.z+4);
+ addCache("bin","Старая урна","Внутри обнаружилась забытая кем-то находка.",spawn.x+8,spawn.z+5);
+ addCache("buried","Прикоп","Небольшой холмик земли выглядит подозрительно.",spawn.x-48,spawn.z+20);
+ addCache("porch","Секрет подъезда","За старым почтовым ящиком лежит свёрток.",spawn.x+34,spawn.z-18);
  scene.onBeforeRenderObservable.add(update);
  // Настраиваем тени после создания всей геометрии.
  for(const mesh of scene.meshes){
@@ -430,19 +440,33 @@ function notify(text){
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove("show"),2800);
 }
 function blocked(pos,radius){
+ if(cityWorld)return cityWorld.isBlocked(pos.x,pos.z,radius);
  if(Math.abs(pos.x)>88||Math.abs(pos.z)>88)return true;
  return solids.some(s=>Math.abs(pos.x-s.x)<s.w/2+radius&&Math.abs(pos.z-s.z)<s.d/2+radius);
 }
 function drawMap(){
  const c=document.getElementById("minimap"),ctx=c.getContext("2d");
  ctx.clearRect(0,0,160,160);ctx.fillStyle="#26343a";ctx.fillRect(0,0,160,160);
- ctx.fillStyle="#65716a";
- for(const x of [-60,-20,20,60])ctx.fillRect(80+x*.72-3,0,6,160);
- for(const z of [-60,-20,20,60])ctx.fillRect(0,80+z*.72-3,160,6);
+ let project;
+ if(cityWorld){
+  const b=cityWorld.map.bounds||[-300,-300,300,300],scale=150/(b[2]-b[0]);
+  project=(x,z)=>({x:5+(x-b[0])*scale,y:5+(z-b[1])*scale});
+  ctx.strokeStyle="#7d8988";ctx.lineCap="round";
+  for(const road of cityWorld.map.roads||[]){
+   if(!road.p||road.p.length<2)continue;
+   ctx.lineWidth=Math.max(.7,Math.min(5,(road.w||3)*scale));
+   ctx.beginPath();road.p.forEach((pt,i)=>{const q=project(pt[0],pt[1]);if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y)});ctx.stroke();
+  }
+ }else{
+  project=(x,z)=>({x:80+x*.72,y:80+z*.72});
+  ctx.fillStyle="#65716a";
+  for(const x of [-60,-20,20,60])ctx.fillRect(80+x*.72-3,0,6,160);
+  for(const z of [-60,-20,20,60])ctx.fillRect(0,80+z*.72-3,160,6);
+ }
  ctx.fillStyle="#9c9b8e";
- for(const s of spots){if(!s.found){ctx.beginPath();ctx.arc(80+s.x*.72,80+s.z*.72,3,0,Math.PI*2);ctx.fill()}}
- const p=driving?car.position:player.position;
- ctx.fillStyle="#f1ad5f";ctx.beginPath();ctx.arc(80+p.x*.72,80+p.z*.72,4.5,0,Math.PI*2);ctx.fill();
+ for(const s of spots){if(!s.found){const q=project(s.x,s.z);ctx.beginPath();ctx.arc(q.x,q.y,3,0,Math.PI*2);ctx.fill()}}
+ const p=driving?car.position:player.position,q=project(p.x,p.z);
+ ctx.fillStyle="#f1ad5f";ctx.beginPath();ctx.arc(q.x,q.y,4.5,0,Math.PI*2);ctx.fill();
 }
 function update(){
  const dt=Math.min(engine.getDeltaTime()/1000,.04);
@@ -453,7 +477,7 @@ function update(){
    car.rotation.y+=steer*dt*1.55*(forward>0?1:-1);
    const direction=V(Math.sin(car.rotation.y),0,Math.cos(car.rotation.y));
    const next=car.position.add(direction.scale(forward*dt*14));
-   if(!blocked(next,1.2))car.position.copyFrom(next);
+   if(!blocked(next,1.2)){car.position.copyFrom(next);if(cityWorld)car.position.y=cityWorld.heightAt(next.x,next.z);}
   }
   camera.target=car.position.add(V(0,1,0));
  }else{
@@ -464,12 +488,13 @@ function update(){
    const r=V(Math.cos(camera.alpha),0,-Math.sin(camera.alpha));
    const move=f.scale(forward).add(r.scale(side)).normalize();
    const next=player.position.add(move.scale(dt*(keys.ShiftLeft||keys.ShiftRight?7:4.2)));
-   if(!blocked(next,.45))player.position.copyFrom(next);
+   if(!blocked(next,.45)){player.position.copyFrom(next);if(cityWorld)player.position.y=cityWorld.heightAt(next.x,next.z)+.95;}
    player.rotation.y=Math.atan2(move.x,move.z);
   }
   camera.target=player.position.add(V(0,.7,0));
  }
  const pos=driving?car.position:player.position;
+ if(cityWorld)cityWorld.update(pos);
  let best=null,dist=3.2;
  if(!driving)for(const s of spots){if(s.found)continue;const d=Math.hypot(pos.x-s.x,pos.z-s.z);if(d<dist){best=s;dist=d}}
  nearby=best;
@@ -480,7 +505,7 @@ function update(){
 }
 function interact(){
  if(driving){
-  driving=false;player.position=car.position.add(V(2,0,0));player.position.y=.95;
+  driving=false;player.position=car.position.add(V(2,0,0));player.position.y=(cityWorld?cityWorld.heightAt(player.position.x,player.position.z):0)+.95;
   camera.radius=8;document.getElementById("mode").textContent="ПЕШКОМ";notify("Вы вышли из автомобиля.");return;
  }
  if(nearby){

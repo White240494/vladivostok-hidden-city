@@ -14,7 +14,7 @@ var wheel_spin := 0.0
 func _ready() -> void:
 	mass = 1240.0
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	center_of_mass = Vector3(0.0, -0.38, 0.0)
+	center_of_mass = Vector3(0.0, -0.22, 0.0)
 	_build_chassis_collision()
 	_load_vehicle_model()
 	_build_physics_wheels()
@@ -25,9 +25,9 @@ func _build_chassis_collision() -> void:
 	var chassis_shape := CollisionShape3D.new()
 	chassis_shape.name = "VehicleChassisCollision"
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(1.82, 0.62, 4.05)
+	shape.size = Vector3(1.82, 0.58, 3.92)
 	chassis_shape.shape = shape
-	chassis_shape.position.y = 0.78
+	chassis_shape.position.y = -0.04
 	add_child(chassis_shape)
 
 func _load_vehicle_model() -> void:
@@ -80,7 +80,7 @@ func _build_physics_wheels() -> void:
 		for side in [-1.0, 1.0]:
 			var wheel := VehicleWheel3D.new()
 			wheel.name = "PhysicsWheel_%s_%s" % [str(axle), str(side)]
-			wheel.position = Vector3(side * 0.88, 0.43, axle * 1.36)
+			wheel.position = Vector3(side * 0.86, -0.36, axle * 1.36)
 			wheel.wheel_radius = 0.35
 			wheel.wheel_rest_length = 0.18
 			wheel.suspension_travel = 0.22

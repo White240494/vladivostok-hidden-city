@@ -1,6 +1,14 @@
 name: Build Vladivostok World
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-world.yml"
+      - "world-loader.js"
+      - "game.js"
+      - "style.css"
+      - "index.html"
 permissions:
   contents: write
 jobs:

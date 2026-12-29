@@ -30,7 +30,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p "$RUNNER_TEMP/blender"
-          curl -L --retry 3 "https://download.blender.org/release/Blender4.2/blender-4.2.0-linux-x64.tar.xz" -o "$RUNNER_TEMP/blender.tar.xz"
+          curl -L --retry 3 "https://download.blender.org/release/Blender4.5/blender-4.5.17-linux-x64.tar.xz" -o "$RUNNER_TEMP/blender.tar.xz"
           tar -xf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP/blender" --strip-components=1
           echo "BLENDER=$RUNNER_TEMP/blender/blender" >> "$GITHUB_ENV"
       - name: Get open city generator

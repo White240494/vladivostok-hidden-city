@@ -190,7 +190,7 @@ func _spawn_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
 	player.set_script(PLAYER_SCRIPT)
-	player.position = Vector3(spawn_position.x, ground_y + 1.2, spawn_position.z)
+	player.position = Vector3(spawn_position.x, ground_y + 0.05, spawn_position.z)
 	add_child(player)
 
 func _spawn_vehicle() -> void:
@@ -198,7 +198,7 @@ func _spawn_vehicle() -> void:
 	vehicle.name = "PlayerCar"
 	vehicle.set_script(VEHICLE_SCRIPT)
 	var car_position := spawn_position + Vector3(4.0, 0.0, 4.0)
-	vehicle.position = Vector3(car_position.x, _terrain_height(car_position.x, car_position.z) + 1.0, car_position.z)
+	vehicle.position = Vector3(car_position.x, _terrain_height(car_position.x, car_position.z) + 0.72, car_position.z)
 	vehicle.rotation.y = -0.5
 	add_child(vehicle)
 	vehicle.freeze = true

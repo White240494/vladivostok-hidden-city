@@ -13,7 +13,7 @@ window.VladWorld={async load(scene){
   materialLibrary.addAllToScene();
   for(const material of materialLibrary.materials)sharedMaterials.set(material.name,material);
   for(const mesh of materialLibrary.meshes){mesh.setEnabled(false);mesh.isPickable=false;}
-  setStatus("PBR-материалы загружены · "+sharedMaterials.size);
+  const status=document.getElementById("worldStatus");if(status)status.textContent="PBR-материалы загружены · "+sharedMaterials.size;
  }catch(error){console.warn("Shared PBR material library could not be loaded:",error);}
  const tiles=index.tiles.map(t=>({...t,state:"idle",container:null})),loaded=new Map(),pending=new Map(),queue=[];
  let active=0,disposed=false;

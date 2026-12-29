@@ -1,0 +1,71 @@
+name: Build Vladivostok World
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build-world:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout game
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Blender 4.2
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/blender"
+          curl -L --retry 3 "https://download.blender.org/release/Blender4.2/blender-4.2.0-linux-x64.tar.xz" -o "$RUNNER_TEMP/blender.tar.xz"
+          tar -xf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP/blender" --strip-components=1
+          echo "BLENDER=$RUNNER_TEMP/blender/blender" >> "$GITHUB_ENV"
+      - name: Get open city generator
+        run: git clone --depth 1 https://github.com/fltman/wasteland-builder.git "$RUNNER_TEMP/wasteland-builder"
+      - name: Install generator dependencies
+        working-directory: ${{ runner.temp }}/wasteland-builder
+        run: python wasteland.py doctor
+      - name: Select Central Vladivostok
+        working-directory: ${{ runner.temp }}/wasteland-builder
+        run: >-
+          python wasteland.py new "Владивосток, Приморский край, Россия"
+          --center 43.115233,131.885628
+          --size small
+          --slug vladivostok
+          --name "Владивосток"
+      - name: Generate terrain, streets, buildings and GLB tiles
+        working-directory: ${{ runner.temp }}/wasteland-builder
+        run: >-
+          python wasteland.py build vladivostok
+          --only fetch,terrain,prepare,textures,blender,export,pack
+      - name: Install generated world
+        shell: bash
+        run: |
+          mkdir -p world/tiles
+          cp "$RUNNER_TEMP/wasteland-builder/cities/vladivostok/build/raw/tiles.json" world/tiles/tiles.json
+          find "$RUNNER_TEMP/wasteland-builder/cities/vladivostok/build/raw" -maxdepth 1 -type f -name '*.glb' ! -name 'materials_*.glb' -exec cp {} world/tiles/ \;
+          cp "$RUNNER_TEMP/wasteland-builder/cities/vladivostok/pack/map.json" world/map.json
+          cp "$RUNNER_TEMP/wasteland-builder/cities/vladivostok/pack/config.json" world/config.json
+          cp "$RUNNER_TEMP/wasteland-builder/THIRD_PARTY.md" world/WASTELAND-BUILDER-THIRD-PARTY.md
+          test -s world/tiles/base.glb
+          test -s world/tiles/tiles.json
+          test -s world/map.json
+          echo "Generated GLB tiles: $(find world/tiles -maxdepth 1 -name '*.glb' | wc -l)"
+          du -sh world
+      - name: Commit generated world
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add world/
+          if git diff --cached --quiet; then
+            echo "World data is unchanged."
+          else
+            git commit -m "Build real Vladivostok city world from OpenStreetMap"
+            git push
+          fi

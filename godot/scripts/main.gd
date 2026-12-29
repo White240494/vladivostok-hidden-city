@@ -213,7 +213,7 @@ func _create_apartment_interior() -> void:
 	apartment_interior.set_script(APARTMENT_SCRIPT)
 	apartment_interior.position = Vector3(x, ground_y, z)
 	world_root.add_child(apartment_interior)
-	apartment_interior.visible = false
+	apartment_interior.visible = true
 	apartment_door_position = apartment_interior.global_position + Vector3(0, 0, 5.2)
 
 func _toggle_apartment() -> void:
@@ -221,7 +221,6 @@ func _toggle_apartment() -> void:
 		return
 	if inside_apartment:
 		inside_apartment = false
-		apartment_interior.visible = false
 		player.global_position = exterior_return_position
 		player.velocity = Vector3.ZERO
 		_show_toast("Вы вышли во двор.")

@@ -6,16 +6,17 @@
   <title>Vladivostok: Hidden City</title>
   <link rel="stylesheet" href="./style.css">
   <script src="https://cdn.babylonjs.com/babylon.js"></script>
+  <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
 </head>
 <body>
   <canvas id="game"></canvas>
   <section id="start" class="overlay">
     <div class="panel">
-      <div class="eyebrow">OPEN CITY · BUILD 0.5</div>
+      <div class="eyebrow">OPEN CITY · REAL VLADIVOSTOK</div>
       <h1>VLADIVOSTOK<br><span>HIDDEN CITY</span></h1>
       <p>Исследуй дворы, катайся по улицам и находи то, что другие не замечают.</p>
       <button id="startButton">НАЧАТЬ ИГРУ</button>
-      <small>3D-игра запускается в браузере. Для загрузки движка нужен интернет.</small>
+      <small id="worldStatus">Подготовка игрового мира…</small>
     </div>
   </section>
   <div id="hud" class="hidden">
@@ -24,8 +25,10 @@
     <div id="prompt" class="prompt hidden">E — осмотреть</div>
     <div id="toast" class="toast"></div>
     <div id="mapWrap"><div class="mapTitle">РАЙОН</div><canvas id="minimap" width="160" height="160"></canvas></div>
+    <div id="attribution" class="attribution">© OpenStreetMap contributors · ODbL 1.0</div>
     <div id="help" class="help">WASD — движение · SHIFT — бег · E — осмотр / выйти · F — сесть в авто · МЫШЬ — камера</div>
   </div>
+  <script src="./world-loader.js"></script>
   <script src="./game.js"></script>
 </body>
 </html>

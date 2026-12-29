@@ -59,7 +59,7 @@ func _load_character() -> void:
 	animation_map["walk"] = _find_clip(names, ["walk", "walking"])
 	animation_map["run"] = _find_clip(names, ["run", "running", "sprint"])
 	animation_map["crouch"] = _find_clip(names, ["crouch", "sneak"])
-	animation_map["pickup"] = _find_clip(names, ["pick", "pickup", "collect"])
+	animation_map["pickup"] = _find_clip(names, ["pick", "pickup", "collect", "look", "wave"])
 	for key in ["idle", "walk", "run"]:
 		var clip_name := str(animation_map.get(key, ""))
 		if not clip_name.is_empty():
@@ -88,9 +88,16 @@ func _play_character_animation(state: String) -> void:
 	if animation_player == null:
 		return
 	var clip_name := str(animation_map.get(state, ""))
+	if clip_name.is_empty() and state == "run":
+		clip_name = str(animation_map.get("walk", ""))
+	if clip_name.is_empty() and state == "pickup":
+		clip_name = str(animation_map.get("idle", ""))
 	if clip_name.is_empty() and state != "idle":
 		clip_name = str(animation_map.get("idle", ""))
-	if clip_name.is_empty() or clip_name == active_animation:
+	if clip_name.is_empty():
+		return
+	animation_player.speed_scale = 1.5 if state == "run" else 1.0
+	if clip_name == active_animation:
 		return
 	active_animation = clip_name
 	animation_player.play(clip_name, 0.18)

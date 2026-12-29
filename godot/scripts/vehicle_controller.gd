@@ -56,7 +56,6 @@ func _load_vehicle_model() -> void:
 			var roll_animation := animation_player.get_animation(wheel_roll_clip)
 			if roll_animation:
 				roll_animation.loop_mode = Animation.LOOP_LINEAR
-			animation_player.play(wheel_roll_clip)
 	_collect_wheel_nodes(vehicle_visual)
 
 func _find_animation_player(node: Node) -> AnimationPlayer:
@@ -70,7 +69,7 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
 
 func _collect_wheel_nodes(node: Node) -> void:
 	for child in node.get_children():
-		var lower := child.name.to_lower()
+		var lower := str(child.name).to_lower()
 		if child is Node3D and (lower.contains("wheel") or lower.contains("tyre") or lower.contains("tire")):
 			wheel_nodes.append(child as Node3D)
 		_collect_wheel_nodes(child)
@@ -132,11 +131,18 @@ func _physics_process(delta: float) -> void:
 		engine_force *= 0.32
 	wheel_spin += linear_velocity.length() * delta / 0.35
 	for wheel in wheel_nodes:
-		var wheel_name := wheel.name.to_lower()
+		var wheel_name := str(wheel.name).to_lower()
 		if wheel_name.contains("front") or wheel_name.contains("fl") or wheel_name.contains("fr"):
 			wheel.rotation.y = -steering
 		if wheel_name.contains("wheel") or wheel_name.contains("tyre") or wheel_name.contains("tire"):
 			wheel.rotation.x = wheel_spin
+	if animation_player and not wheel_roll_clip.is_empty():
+		if speed_kmh > 0.5:
+			if not animation_player.is_playing():
+				animation_player.play(wheel_roll_clip)
+			animation_player.speed_scale = clampf(speed_kmh / 24.0, 0.25, 3.0) * (-1.0 if throttle < -0.05 else 1.0)
+		else:
+			animation_player.pause()
 	if engine_audio:
 		engine_audio.pitch_scale = 0.82 + minf(speed_kmh / 150.0, 0.65)
 

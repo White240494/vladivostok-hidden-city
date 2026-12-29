@@ -51,7 +51,12 @@ window.VladWorld={async load(scene){
   if(disposed)return;
   const needed=tiles.filter(t=>t.id!=="base"&&distance(t,position)<115).sort((a,b)=>distance(a,position)-distance(b,position));
   for(const t of needed.slice(0,12))enqueue(t);
-  for(const t of tiles){if(t.id==="base"||t.state!=="loaded"||distance(t,position)<185)continue;t.container.removeAllFromScene();t.container.dispose();t.container=null;t.state="idle";loaded.delete(t.id);}
+  for(const t of tiles){
+   if(t.id==="base"||t.state!=="loaded"||distance(t,position)<185)continue;
+   const shadow=scene.metadata&&scene.metadata.shadowGenerator;
+   if(shadow)for(const mesh of t.container.meshes)if(mesh&&mesh.getTotalVertices&&mesh.getTotalVertices())shadow.removeShadowCaster(mesh);
+   t.container.removeAllFromScene();t.container.dispose();t.container=null;t.state="idle";loaded.delete(t.id);
+  }
   pump();
  };
  const base=tiles.find(t=>t.id==="base");if(!base)throw new Error("В карте нет базового тайла base.glb");

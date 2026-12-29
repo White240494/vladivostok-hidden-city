@@ -103,6 +103,36 @@ function makeBuilding(x,z,w,d,h,n,angle=0){
    }
   }
  }
+ // окна на боковых и дворовом фасадах — дом детализирован со всех сторон
+ for(let floor=0;floor<floors;floor++){
+  const y=2.0+floor*2.7;
+  const sideCount=Math.max(2,Math.floor(d/3.2));
+  for(let col=0;col<sideCount;col++){
+   const lz=-d/2+1.6+col*(d-3.2)/(sideCount-1);
+   for(const side of [-1,1]){
+    const wx=x+side*(w/2+.035)*Math.cos(angle)+lz*Math.sin(angle);
+    const wz=z-side*(w/2+.035)*Math.sin(angle)-lz*Math.cos(angle);
+    const rot=angle+side*Math.PI/2;
+    box("sideWindowRecess",[wx,y,wz],[1.22,1.55,.07],trim,rot);
+    box("sideWindowGlass",[wx,y,wz],[1.02,1.30,.045],glass,rot);
+    box("sideWindowTop",[wx,y+.69,wz],[1.18,.08,.08],frame,rot);
+    box("sideWindowBottom",[wx,y-.69,wz],[1.18,.08,.08],frame,rot);
+    box("sideWindowLeft",[wx-.55,y,wz],[.07,1.38,.08],frame,rot);
+    box("sideWindowRight",[wx+.55,y,wz],[.07,1.38,.08],frame,rot);
+   }
+  }
+  for(let col=0;col<cols;col++){
+   const lx=-w/2+1.25+col*2.5;
+   const wx=x+lx*Math.cos(angle),wz=z+lx*Math.sin(angle);
+   const rot=angle+Math.PI;
+   box("rearWindowRecess",[wx,y,wz+d/2+.035],[1.22,1.55,.07],trim,rot);
+   box("rearWindowGlass",[wx,y,wz+d/2+.08],[1.02,1.30,.045],glass,rot);
+   box("rearWindowTop",[wx,y+.69,wz+d/2+.12],[1.18,.08,.08],frame,rot);
+   box("rearWindowBottom",[wx,y-.69,wz+d/2+.12],[1.18,.08,.08],frame,rot);
+   box("rearWindowLeft",[wx-.55,y,wz+d/2+.12],[.07,1.38,.08],frame,rot);
+   box("rearWindowRight",[wx+.55,y,wz+d/2+.12],[.07,1.38,.08],frame,rot);
+  }
+ }
  // входная группа с козырьком, ступенями, дверью и боковым остеклением
  const doorX=x-w*.28*Math.cos(angle),doorZ=z+w*.28*Math.sin(angle);
  box("entranceSteps",[doorX,.18,doorZ-d/2-.72],[2.5,.36,1.25],concreteTrim,angle);
@@ -212,6 +242,17 @@ function makeRoads(){
  // Пешеходные переходы
  for(const x of [-60,-20,20,60])for(let i=-4;i<=4;i++)
   box("crosswalk",[x+i*1.15,.005,-13],[.65,.035,3.8],paint);
+ // люки, ливневые решётки, заплатки и бордюры вдоль улиц
+ const iron=mat("streetIron","#343b3e"),patch=mat("asphaltPatch","#292f31",false,"asphalt");
+ for(const x of [-60,-20,20,60])for(const z of [-72,-32,8,48,78]){
+  cylinder("manhole",[x+3,.015,z],1.05,.045,iron);
+  for(let k=0;k<5;k++)box("manholeGroove",[x+3,.042,z-.38+k*.19],[.68,.012,.025],paint);
+  box("roadRepairPatch",[x-3,-.015,z+5],[2.8,.025,1.4],patch);
+ }
+ for(const z of [-60,-20,20,60])for(const x of [-78,-38,2,42,78]){
+  box("stormDrain",[x,.035,z-4],[1.1,.07,.38],iron);
+  for(let k=-4;k<=4;k++)box("drainSlot",[x+k*.105,.075,z-4],[.035,.015,.32],mat("drainSlotMat","#161c1e"));
+ }
 }
 function makeCourtyards(){
  const grass=mat("yardGrass","#66745c",false,"grass"),path=mat("yardPath","#777b76",false,"concrete"),fence=mat("yardFence","#505b5d");
@@ -309,7 +350,7 @@ function build(){
  for(const mesh of scene.meshes){
   if(mesh.getTotalVertices&&mesh.getTotalVertices()>0){
    mesh.receiveShadows=true;
-   if(mesh.name!=="ground"&&mesh.name!=="goldenHornBay")shadows.addShadowCaster(mesh,true);
+   if(/apartmentBlock|roof$|treeTrunk|treeBranch|treeFoliage|lampPole|lampArm|lampFixture|carRoot|carLowerBody|garageRow|courtyardGrass|benchSeat/.test(mesh.name))shadows.addShadowCaster(mesh,true);
   }
  }
  // Постобработка: сглаживание, мягкое свечение и цветокоррекция.

@@ -134,7 +134,7 @@ func _physics_process(delta: float) -> void:
 		var wheel_name := str(wheel.name).to_lower()
 		if wheel_name.contains("front") or wheel_name.contains("fl") or wheel_name.contains("fr"):
 			wheel.rotation.y = -steering
-		if wheel_name.contains("wheel") or wheel_name.contains("tyre") or wheel_name.contains("tire"):
+		if wheel_roll_clip.is_empty() and (wheel_name.contains("wheel") or wheel_name.contains("tyre") or wheel_name.contains("tire")):
 			wheel.rotation.x = wheel_spin
 	if animation_player and not wheel_roll_clip.is_empty():
 		if speed_kmh > 0.5:

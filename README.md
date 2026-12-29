@@ -4,8 +4,7 @@
 
 - Проект Godot 4: [project.godot](project.godot)
 - Главная сцена: [scenes/main.tscn](scenes/main.tscn)
-- Скрипты: [scripts/](scripts/)
-- Инструкция: [godot/README.md](godot/README.md)
+- Игровые скрипты: [scripts/](scripts/)
 - Реальный игровой мир: [world/README.md](world/README.md)
 
 ## Сборка Windows

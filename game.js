@@ -537,7 +537,11 @@ document.getElementById("startButton").addEventListener("click",()=>{
  document.getElementById("hud").classList.remove("hidden");
  notify("Добро пожаловать! Осмотритесь во дворе и найдите первую находку.");
 });
-build();
-engine.runRenderLoop(()=>scene.render());
+build().then(()=>{
+ engine.runRenderLoop(()=>scene.render());
+}).catch(error=>{
+ console.error("Game initialization failed:",error);
+ const status=document.getElementById("worldStatus");if(status)status.textContent="Не удалось инициализировать игру. Откройте консоль браузера.";
+});
 window.addEventListener("resize",()=>engine.resize());
 })();

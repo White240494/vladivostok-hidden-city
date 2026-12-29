@@ -5,6 +5,16 @@ window.VladWorld={async load(scene){
  const read=async path=>{const r=await fetch(ROOT+path,{cache:"no-cache"});if(!r.ok)throw new Error("Нет файла "+ROOT+path);return r.json();};
  const [index,map,config]=await Promise.all([read("tiles/tiles.json"),read("map.json"),read("config.json")]);
  if(!index.tiles||!index.tiles.length)throw new Error("Пустой список городских тайлов");
+ // Optimized city tiles share one PBR material library instead of embedding duplicate textures.
+ const sharedMaterials=new Map();
+ let materialLibrary=null;
+ try{
+  materialLibrary=await BABYLON.SceneLoader.LoadAssetContainerAsync(TILE_ROOT,"materials.glb",scene);
+  materialLibrary.addAllToScene();
+  for(const material of materialLibrary.materials)sharedMaterials.set(material.name,material);
+  for(const mesh of materialLibrary.meshes){mesh.setEnabled(false);mesh.isPickable=false;}
+  setStatus("PBR-материалы загружены · "+sharedMaterials.size);
+ }catch(error){console.warn("Shared PBR material library could not be loaded:",error);}
  const tiles=index.tiles.map(t=>({...t,state:"idle",container:null})),loaded=new Map(),pending=new Map(),queue=[];
  let active=0,disposed=false;
  const distance=(t,p)=>Math.hypot(Math.max(t.min[0]-p.x,0,p.x-t.max[0]),Math.max(t.min[2]-p.z,0,p.z-t.max[2]));
@@ -18,11 +28,11 @@ window.VladWorld={async load(scene){
     const container=await BABYLON.SceneLoader.LoadAssetContainerAsync(TILE_ROOT,tile.id+".glb",scene);
     if(disposed){container.dispose();return;}
     container.addAllToScene();
-    const shadow=scene.metadata&&scene.metadata.shadowGenerator;
     for(const mesh of container.meshes){
      if(!mesh||!mesh.getTotalVertices||!mesh.getTotalVertices())continue;
-     mesh.receiveShadows=true;mesh.isPickable=false;mesh.checkCollisions=false;mesh.computeWorldMatrix(true);
-     if(shadow&&/Building|Landmark|Bridge|Tree/.test(mesh.name))shadow.addShadowCaster(mesh,true);
+     const current=mesh.material;
+     if(current&&sharedMaterials.has(current.name))mesh.material=sharedMaterials.get(current.name);
+     mesh.receiveShadows=false;mesh.isPickable=false;mesh.checkCollisions=false;mesh.computeWorldMatrix(true);
      if(mesh.freezeWorldMatrix)mesh.freezeWorldMatrix();
     }
     tile.container=container;tile.state="loaded";loaded.set(tile.id,tile);
@@ -47,14 +57,16 @@ window.VladWorld={async load(scene){
   for(const ring of map.buildings||[])if(samples.some(([dx,dz])=>pointInRing(x+dx,z+dz,ring)))return true;
   return false;
  };
- const update=position=>{
+ let lastStreamPosition=null,lastStreamAt=0;
+ const update=(position,force=false)=>{
   if(disposed)return;
+  const now=performance.now();
+  if(!force&&lastStreamPosition&&Math.hypot(position.x-lastStreamPosition.x,position.z-lastStreamPosition.z)<14&&now-lastStreamAt<850)return;
+  lastStreamPosition={x:position.x,z:position.z};lastStreamAt=now;
   const needed=tiles.filter(t=>t.id!=="base"&&distance(t,position)<115).sort((a,b)=>distance(a,position)-distance(b,position));
   for(const t of needed.slice(0,12))enqueue(t);
   for(const t of tiles){
    if(t.id==="base"||t.state!=="loaded"||distance(t,position)<185)continue;
-   const shadow=scene.metadata&&scene.metadata.shadowGenerator;
-   if(shadow)for(const mesh of t.container.meshes)if(mesh&&mesh.getTotalVertices&&mesh.getTotalVertices())shadow.removeShadowCaster(mesh);
    t.container.removeAllFromScene();t.container.dispose();t.container=null;t.state="idle";loaded.delete(t.id);
   }
   pump();

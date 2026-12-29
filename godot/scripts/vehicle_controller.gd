@@ -54,7 +54,7 @@ func _build_vehicle() -> void:
 			wheel.suspension_stiffness = 28.0
 			wheel.damping_compression = 0.82
 			wheel.damping_relaxation = 0.88
-			wheel.friction_slip = 2.4
+			wheel.wheel_friction_slip = 2.4
 			wheel.use_as_traction = axle < 0.0
 			wheel.use_as_steering = axle < 0.0
 			add_child(wheel)

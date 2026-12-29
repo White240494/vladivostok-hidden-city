@@ -56,49 +56,140 @@ function cylinder(name,pos,diameter,height,material){
 }
 function addSolid(x,z,w,d){solids.push({x,z,w,d});}
 function makeBuilding(x,z,w,d,h,n,angle=0){
- const palette=["#b6b0a4","#8c9698","#b8a18a","#777f82","#c4b8a4","#9d9a91"];
+ const palette=["#aaa69e","#899397","#b7a18d","#747e82","#c1b6a5","#96948d"];
  const wall=mat("facade"+n,palette[n%palette.length],false,"facade");
- const glass=mat("windowGlass"+n,"#263d4a");
- const frame=mat("windowFrame"+n,"#d1c9b8");
+ const glass=mat("windowGlass"+n,"#172c38"),frame=mat("windowFrame"+n,"#c4c0b5");
+ glass.metallic=.28;glass.roughness=.16;
+ const trim=mat("facadeTrim"+n,"#777873"),metal=mat("balconyMetal"+n,"#343b3c");
+ const concreteTrim=mat("concreteTrim"+n,"#c0b9ab",false,"concrete");
  const body=box("apartmentBlock",[x,h/2,z],[w,h,d],wall,angle);
  addSolid(x,z,w*.94,d*.94);
- box("roof",[x,h+.12,z],[w+.35,.24,d+.35],mat("roof"+n,n%2?"#42494b":"#56524d"),angle);
- const floors=Math.floor(h/2.8);
+ // цоколь, межэтажные пояса и парапет крыши
+ box("buildingPlinth",[x,.48,z],[w+.12,.8,d+.12],trim,angle);
+ for(let y=2.85;y<h;y+=2.8)box("floorBelt",[x,y,z],[w+.08,.10,d+.08],concreteTrim,angle);
+ box("roof",[x,h+.12,z],[w+.55,.24,d+.55],mat("roof"+n,n%2?"#42494b":"#56524d",false,"roof"),angle);
+ box("roofParapetFront",[x,h+.48,z-d/2],[w,.48,.18],trim,angle);
+ box("roofParapetBack",[x,h+.48,z+d/2],[w,.48,.18],trim,angle);
+ const floors=Math.floor((h-2)/2.8),cols=Math.floor(w/2.5);
  for(let floor=0;floor<floors;floor++){
-  const y=2+floor*2.7;
-  for(let col=0;col<Math.floor(w/2.5);col++){
-   const localX=-w/2+1.25+col*2.5;
-   const wx=x+localX*Math.cos(angle),wz=z-localX*Math.sin(angle);
-   const win=box("window",[wx,y,wz-d/2-.025],[1.05,1.35,.055],glass,angle);
-   box("sill",[wx,y-.72,wz-d/2-.08],[1.18,.09,.13],frame,angle);
+  const y=2.0+floor*2.7;
+  for(let col=0;col<cols;col++){
+   const lx=-w/2+1.25+col*2.5;
+   const wx=x+lx*Math.cos(angle),wz=z-lx*Math.sin(angle);
+   // оконная ниша, рама, стеклопакет и отлив
+   box("windowRecess",[wx,y,wz-d/2-.035],[1.36,1.66,.08],trim,angle);
+   box("windowGlass",[wx,y,wz-d/2-.09],[1.12,1.42,.045],glass,angle);
+   box("windowFrameTop",[wx,y+.76,wz-d/2-.12],[1.3,.09,.10],frame,angle);
+   box("windowFrameBottom",[wx,y-.76,wz-d/2-.12],[1.3,.09,.10],frame,angle);
+   box("windowFrameLeft",[wx-.61,y,wz-d/2-.12],[.08,1.5,.10],frame,angle);
+   box("windowFrameRight",[wx+.61,y,wz-d/2-.12],[.08,1.5,.10],frame,angle);
+   box("windowMullion",[wx,y,wz-d/2-.15],[.045,1.42,.04],frame,angle);
+   box("windowSill",[wx,y-.86,wz-d/2-.16],[1.48,.10,.24],concreteTrim,angle);
+   // случайные балконы на части окон
+   if((floor+col+n)%4===0){
+    box("balconySlab",[wx,y-.78,wz-d/2-.72],[1.65,.14,1.15],concreteTrim,angle);
+    for(let k=0;k<6;k++){
+     const bx=wx-.72+k*.288;
+     box("balconyRailing",[bx,y-.22,wz-d/2-1.22],[.045,.92,.045],metal,angle);
+    }
+    box("balconyTopRail",[wx,y+.25,wz-d/2-1.22],[1.55,.055,.055],metal,angle);
+    box("balconySideRailL",[wx-.76,y-.22,wz-d/2-.72],[.055,.9,1.0],metal,angle);
+    box("balconySideRailR",[wx+.76,y-.22,wz-d/2-.72],[.055,.9,1.0],metal,angle);
+   }
+   // наружные блоки кондиционеров
+   if((floor*3+col+n)%7===0){
+    box("airConditioner",[wx+.88,y-.18,wz-d/2-.20],[.48,.34,.28],mat("acBody","#d0d0c8"),angle);
+    cylinder("acFan",[wx+.88,y-.18,wz-d/2-.36],.22,.035,metal).rotation.x=Math.PI/2;
+   }
   }
  }
- // Подъездная дверь и козырёк
+ // входная группа с козырьком, ступенями, дверью и боковым остеклением
  const doorX=x-w*.28*Math.cos(angle),doorZ=z+w*.28*Math.sin(angle);
- box("entranceDoor",[doorX,1.05,doorZ-d/2-.06],[1.1,2.1,.12],mat("door"+n,"#39464a"),angle);
- box("entranceAwning",[doorX,2.2,doorZ-d/2-.28],[2,.16,.75],mat("awning"+n,"#626b6b"),angle);
+ box("entranceSteps",[doorX,.18,doorZ-d/2-.72],[2.5,.36,1.25],concreteTrim,angle);
+ box("entrancePortal",[doorX,1.15,doorZ-d/2-.10],[1.85,2.3,.24],trim,angle);
+ box("entranceDoor",[doorX,1.08,doorZ-d/2-.25],[1.12,2.05,.10],mat("door"+n,"#303d42"),angle);
+ box("entranceGlass",[doorX-.25,1.15,doorZ-d/2-.32],[.36,1.5,.035],glass,angle);
+ cylinder("doorHandle",[doorX+.38,1.05,doorZ-d/2-.36],.07,.42,frame).rotation.z=Math.PI/2;
+ box("entranceAwning",[doorX,2.38,doorZ-d/2-.48],[2.5,.16,1.0],mat("awning"+n,"#50595b"),angle);
+ for(let k=-1;k<=1;k++)box("awningSupport",[doorX+k*.9,2.0,doorZ-d/2-.20],[.07,.65,.07],metal,angle);
+ // водосточные трубы на фасаде
+ for(const side of [-1,1]){
+  const px=x+side*(w/2-.25);
+  cylinder("rainPipe",[px,h/2,z-d/2-.16],.10,h,metal);
+  for(let y=1;y<h;y+=2.8)box("pipeBracket",[px,y,z-d/2-.16],[.24,.07,.12],frame,angle);
+ }
  return body;
 }
 function makeTree(x,z){
- const trunk=cylinder("treeTrunk",[x,1,z],.34,2,mat("bark","#514334"));
- const crown=BABYLON.MeshBuilder.CreateSphere("treeCrown",{diameter:2.7,segments:7},scene);
- crown.position=V(x,2.8,z);crown.material=mat("leaves","#536b50");
+ const bark=mat("treeBark","#514334"),leafA=mat("leafA","#344d3a"),leafB=mat("leafB","#49664a"),leafC=mat("leafC","#607754");
+ cylinder("treeTrunk",[x,1.35,z],.42,2.7,bark);
+ for(const side of [-1,1]){
+  const branch=cylinder("treeBranch",[x+side*.48,2.25,z],.16,1.45,bark);
+  branch.rotation.z=side*.65;
+ }
+ const clusters=[[-.65,2.9,0,1.8], [.55,3.05,.15,1.9],[0,3.55,-.35,2.1],[0,2.65,.65,1.7],[-.2,3.2,-.75,1.55]];
+ clusters.forEach((p,i)=>{
+  const crown=BABYLON.MeshBuilder.CreateSphere("treeFoliage",{diameter:p[3],segments:12},scene);
+  crown.position=V(x+p[0],p[1],z+p[2]);crown.scaling.y=.82;crown.material=[leafA,leafB,leafC][i%3];
+ });
 }
 function makeLamp(x,z){
- const pole=cylinder("lampPole",[x,2.2,z],.12,4.4,mat("lampMetal","#303a3d"));
- const arm=box("lampArm",[x+.55,4.25,z],[1.2,.09,.1],mat("lampMetal2","#303a3d"));
- const bulb=BABYLON.MeshBuilder.CreateSphere("lampBulb",{diameter:.32},scene);
- bulb.position=V(x+1.05,4.2,z);bulb.material=mat("lampLight","#f5d89b",true);
+ const metal=mat("lampMetal","#252d31"),glass=mat("lampGlass","#e5d6aa",true);
+ cylinder("lampBase",[x,.18,z],.42,.36,metal);
+ cylinder("lampPole",[x,2.25,z],.13,4.5,metal);
+ const arm=box("lampArm",[x+.58,4.38,z],[1.25,.10,.12],metal);
+ const fixture=box("lampFixture",[x+1.08,4.28,z],[.52,.18,.38],metal);
+ const bulb=BABYLON.MeshBuilder.CreateSphere("lampBulb",{diameter:.24,segments:12},scene);
+ bulb.position=V(x+1.08,4.17,z);bulb.material=glass;
+ const hood=box("lampHood",[x+1.08,4.43,z],[.62,.08,.46],metal);
 }
 function makeCar(x,z,color="#496b7b",angle=-Math.PI/2){
  const root=new BABYLON.TransformNode("carRoot",scene);
- const paint=mat("carPaint"+spots.length,color),glass=mat("carGlass","#182a34"),rubber=mat("rubber","#17191b");
- paint.metallic=.42;paint.roughness=.32;glass.metallic=.18;glass.roughness=.18;
- const body=box("carBody",[0,0,0],[2.15,.72,4.1],paint);body.parent=root;body.position.y=.85;
- const cabin=box("carCabin",[0,0,0],[1.65,.85,2.05],glass);cabin.parent=root;cabin.position.set(0,1.55,-.25);
+ const paint=mat("carPaint"+spots.length,color),glass=mat("carGlass","#142630"),rubber=mat("rubber","#17191b");
+ const chrome=mat("carChrome","#aeb8b8"),lamp=mat("headlamp","#f5e8c7",true),tail=mat("tailLamp","#a72e24",true);
+ paint.metallic=.48;paint.roughness=.27;glass.metallic=.22;glass.roughness=.12;
+ function part(name,pos,size,material,rot=0){
+  const m=box(name,[0,0,0],size,material,rot);m.parent=root;m.position=V(...pos);return m;
+ }
+ // кузов с выраженными капотом, багажником, бамперами и боковыми порогами
+ part("carLowerBody",[0,.82,0],[2.02,.58,4.18],paint);
+ part("carHood",[0,1.08,-1.42],[1.94,.18,1.18],paint);
+ part("carTrunk",[0,1.08,1.48],[1.92,.20,1.02],paint);
+ part("frontBumper",[0,.62,-2.12],[2.08,.24,.20],chrome);
+ part("rearBumper",[0,.62,2.12],[2.08,.24,.20],chrome);
+ for(const side of [-1,1]){
+  part("sideSkirt",[side*1.02,.55,0],[.12,.22,2.7],paint);
+  part("sideMirror",[side*1.04,1.38,-.72],[.22,.18,.34],paint);
+  part("doorHandleFront",[side*1.025,1.03,-.15],[.035,.07,.24],chrome);
+  part("doorHandleRear",[side*1.025,1.03,.82],[.035,.07,.24],chrome);
+ }
+ // салон и остекление
+ part("carCabin",[0,1.52,-.12],[1.62,.88,2.05],glass);
+ part("roof",[0,2.02,-.10],[1.58,.12,1.88],paint);
+ part("windshield",[0,1.58,-1.18],[1.48,.70,.055],glass,-.16);
+ part("rearWindow",[0,1.58,.93],[1.45,.68,.055],glass,.16);
+ for(const side of [-1,1]){
+  part("sideWindowFront",[side*.825,1.58,-.62],[.045,.57,.88],glass);
+  part("sideWindowRear",[side*.825,1.58,.48],[.045,.57,.76],glass);
+  part("windowPillar",[side*.84,1.58,-.10],[.07,.84,.09],paint);
+ }
+ // решётка, оптика и номерные таблички
+ part("frontGrille",[0,.91,-2.105],[.72,.25,.045],mat("grille","#202729"));
+ part("frontPlate",[0,.62,-2.235],[.52,.13,.025],chrome);
+ part("rearPlate",[0,.68,2.235],[.52,.13,.025],chrome);
+ for(const side of [-1,1]){
+  part("headlight",[side*.70,1.02,-2.12],[.42,.22,.07],lamp);
+  part("tailLight",[side*.72,1.0,2.12],[.36,.25,.07],tail);
+  part("fogLamp",[side*.72,.66,-2.13],[.18,.10,.05],lamp);
+ }
+ // четыре колеса, резина, диски и ступицы
  for(const side of [-1,1])for(const end of [-1,1]){
-  const wheel=BABYLON.MeshBuilder.CreateCylinder("carWheel",{diameter:.78,height:.28,tessellation:14},scene);
-  wheel.rotation.z=Math.PI/2;wheel.parent=root;wheel.position.set(side*1.08,.48,end*1.35);wheel.material=rubber;
+  const wheel=BABYLON.MeshBuilder.CreateCylinder("carTyre",{diameter:.76,height:.30,tessellation:24},scene);
+  wheel.rotation.z=Math.PI/2;wheel.parent=root;wheel.position.set(side*1.04,.48,end*1.36);wheel.material=rubber;
+  const rim=BABYLON.MeshBuilder.CreateCylinder("alloyRim",{diameter:.43,height:.315,tessellation:12},scene);
+  rim.rotation.z=Math.PI/2;rim.parent=root;rim.position.set(side*1.04,.48,end*1.36);rim.material=chrome;
+  const hub=BABYLON.MeshBuilder.CreateCylinder("wheelHub",{diameter:.16,height:.33,tessellation:12},scene);
+  hub.rotation.z=Math.PI/2;hub.parent=root;hub.position.set(side*1.04,.48,end*1.36);hub.material=mat("hubMetal","#59666a");
  }
  root.position=V(x,0,z);root.rotation.y=angle;
  return root;

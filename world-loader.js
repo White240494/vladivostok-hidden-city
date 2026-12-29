@@ -32,9 +32,14 @@ window.VladWorld={async load(scene){
      if(!mesh||!mesh.getTotalVertices||!mesh.getTotalVertices())continue;
      const current=mesh.material;
      if(current&&sharedMaterials.has(current.name))mesh.material=sharedMaterials.get(current.name);
-     mesh.receiveShadows=false;mesh.isPickable=false;mesh.checkCollisions=false;mesh.computeWorldMatrix(true);
+     mesh.receiveShadows=true;mesh.isPickable=false;mesh.checkCollisions=false;mesh.computeWorldMatrix(true);
+     const shadow=scene.metadata&&scene.metadata.shadowGenerator;
+     if(shadow&&/Building|Landmark|Bridge|Tree/.test(mesh.name))shadow.addShadowCaster(mesh,true);
      if(mesh.freezeWorldMatrix)mesh.freezeWorldMatrix();
     }
+    const shadow=scene.metadata&&scene.metadata.shadowGenerator;
+    const shadowMap=shadow&&shadow.getShadowMap();
+    if(shadowMap)shadowMap.refreshRate=BABYLON.RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
     tile.container=container;tile.state="loaded";loaded.set(tile.id,tile);
    }catch(error){tile.state="idle";throw error;}
    finally{pending.delete(tile.id);}
@@ -67,6 +72,10 @@ window.VladWorld={async load(scene){
   for(const t of needed.slice(0,12))enqueue(t);
   for(const t of tiles){
    if(t.id==="base"||t.state!=="loaded"||distance(t,position)<185)continue;
+   const shadow=scene.metadata&&scene.metadata.shadowGenerator;
+   if(shadow)for(const mesh of t.container.meshes)if(mesh&&mesh.getTotalVertices&&mesh.getTotalVertices())shadow.removeShadowCaster(mesh);
+   const shadowMap=shadow&&shadow.getShadowMap();
+   if(shadowMap)shadowMap.refreshRate=BABYLON.RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
    t.container.removeAllFromScene();t.container.dispose();t.container=null;t.state="idle";loaded.delete(t.id);
   }
   pump();

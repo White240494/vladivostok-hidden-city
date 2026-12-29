@@ -30,19 +30,24 @@
   (() => {
     const status = document.getElementById("worldStatus");
     const startButton = document.getElementById("startButton");
-    let currentStage = "Инициализация";
-    const showError = (label, error) => {
-      console.error(label, error);
-      const detail = error && error.message ? error.message : String(error);
-      if (status) status.textContent = label + ": " + detail;
-      if (startButton) { startButton.disabled = true; startButton.textContent = "ОШИБКА ЗАПУСКА"; }
+    let currentStage = "Проверка графики";
+    let fallbackStarted = false;
+    const setStatus = value => { if (status) status.textContent = value; };
+    const activateFallback = async reason => {
+      if (fallbackStarted) return;
+      fallbackStarted = true;
+      console.warn("Переключение на совместимый режим:", reason);
+      setStatus("3D недоступно. Запускаем совместимый режим…");
+      try {
+        await loadScript("./fallback.js?v=20261229-1");
+        if (typeof window.startFallbackWorld !== "function") throw new Error("Файл fallback.js загружен, но запуск не найден");
+        window.startFallbackWorld();
+      } catch (error) {
+        console.error("Не удалось запустить совместимый режим:", error);
+        setStatus("Не удалось запустить даже совместимый режим: " + (error.message || error));
+        if (startButton) { startButton.disabled = true; startButton.textContent = "ОШИБКА ЗАПУСКА"; }
+      }
     };
-    window.addEventListener("error", e => {
-      if (!e.message) return;
-      const source = e.filename ? " · " + e.filename.split("/").pop() + ":" + e.lineno + ":" + e.colno : "";
-      showError("Ошибка JavaScript (" + currentStage + ")" + source, e.message);
-    });
-    window.addEventListener("unhandledrejection", e => showError("Ошибка загрузки (" + currentStage + ")", e.reason));
     const loadScript = (src, timeoutMs = 25000) => new Promise((resolve, reject) => {
       const script = document.createElement("script");
       let settled = false;
@@ -52,43 +57,68 @@
         clearTimeout(timer);
         if (error) { script.remove(); reject(error); } else resolve();
       };
-      const timer = setTimeout(() => finish(new Error("Тайм-аут: " + src)), timeoutMs);
+      const timer = setTimeout(() => finish(new Error("Тайм-аут загрузки: " + src)), timeoutMs);
       script.src = src;
       script.crossOrigin = "anonymous";
       script.onload = () => finish();
-      script.onerror = () => finish(new Error("Браузер заблокировал или не смог загрузить: " + src));
+      script.onerror = () => finish(new Error("Не удалось загрузить " + src));
       document.head.appendChild(script);
     });
     const loadWithFallback = async (primary, fallback) => {
       try { await loadScript(primary); }
       catch (firstError) {
-        console.warn("Первый CDN недоступен, пробуем резервный:", firstError);
+        console.warn("Основной CDN недоступен, пробуем резервный:", firstError);
         await loadScript(fallback);
       }
     };
+    window.addEventListener("error", event => {
+      const message = event.message || "";
+      if (/WebGL not supported|WebGL context|Failed to create.*context/i.test(message)) {
+        activateFallback(message);
+        return;
+      }
+      if (currentStage === "game.js" && /BABYLON|Engine|WebGL/i.test(message)) activateFallback(message);
+      else if (message) {
+        console.error("Ошибка JavaScript:", message, event.filename, event.lineno);
+        setStatus("Ошибка JavaScript: " + message);
+      }
+    });
+    window.addEventListener("unhandledrejection", event => {
+      console.error("Ошибка загрузки:", event.reason);
+      if (!fallbackStarted && currentStage !== "game.js") activateFallback(event.reason && event.reason.message || event.reason);
+    });
     (async () => {
       try {
+        const probe = document.createElement("canvas");
+        const gl = probe.getContext("webgl2", { failIfMajorPerformanceCaveat: false }) ||
+                   probe.getContext("webgl", { failIfMajorPerformanceCaveat: false }) ||
+                   probe.getContext("experimental-webgl");
+        if (!gl) {
+          await activateFallback("Браузер или видеодрайвер не предоставил WebGL-контекст");
+          return;
+        }
+        const lose = gl.getExtension("WEBGL_lose_context");
+        if (lose) lose.loseContext();
         currentStage = "Babylon.js";
-        if (status) status.textContent = "Загрузка 3D-движка Babylon.js…";
-        await loadWithFallback(
-          "https://cdn.babylonjs.com/babylon.js",
-          "https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js"
-        );
-        if (!window.BABYLON) throw new Error("Babylon.js загружен, но объект BABYLON отсутствует");
+        setStatus("Загрузка 3D-движка Babylon.js…");
+        await loadWithFallback("https://cdn.babylonjs.com/babylon.js", "https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js");
+        if (!window.BABYLON) throw new Error("Babylon.js не создал объект BABYLON");
+        if (window.BABYLON.Engine && window.BABYLON.Engine.IsSupported === false) {
+          await activateFallback("Babylon.js определил, что WebGL не поддерживается");
+          return;
+        }
         currentStage = "Babylon loaders";
-        if (status) status.textContent = "Загрузка поддержки 3D-моделей…";
-        await loadWithFallback(
-          "https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js",
-          "https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js"
-        );
+        setStatus("Загрузка поддержки 3D-моделей…");
+        await loadWithFallback("https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js", "https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js");
         currentStage = "world-loader.js";
-        if (status) status.textContent = "Подготовка игрового мира…";
-        await loadScript("./world-loader.js?v=20261229-5");
+        setStatus("Подготовка игрового мира…");
+        await loadScript("./world-loader.js?v=20261229-6");
         currentStage = "game.js";
-        if (status) status.textContent = "Запуск 3D-сцены…";
-        await loadScript("./game.js?v=20261229-5");
+        setStatus("Запуск 3D-сцены…");
+        await loadScript("./game.js?v=20261229-6");
       } catch (error) {
-        showError("Не удалось запустить игру (" + currentStage + ")", error);
+        console.error("Ошибка запуска 3D:", currentStage, error);
+        await activateFallback((currentStage + ": " + (error.message || error)));
       }
     })();
   })();

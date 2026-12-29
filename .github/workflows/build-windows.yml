@@ -46,7 +46,7 @@ jobs:
       - name: Export Windows x86_64
         run: |
           mkdir -p build
-          godot --headless --path godot --export-release "Windows Desktop" build/VladivostokHiddenCity.exe
+          godot --headless --path godot --export-release "Windows Desktop"
 
       - name: Package game
         run: |

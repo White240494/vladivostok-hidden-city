@@ -396,7 +396,10 @@ async function build(){
  camera.minZ=.08;camera.maxZ=420;
  camera.lowerBetaLimit=.35;camera.upperBetaLimit=1.48;camera.panningSensibility=0;
  car=makeCar(spawn.x+4,spawn.z+2,"#496b7b",Math.PI+(spawn.heading||0));
- makeCar(spawn.x-22,spawn.z-18,"#9a493b",0);makeCar(spawn.x+45,spawn.z+42,"#d0c5a5",Math.PI);
+ if(cityWorld)car.position.y=cityWorld.heightAt(car.position.x,car.position.z);
+ const parkedCarA=makeCar(spawn.x-22,spawn.z-18,"#9a493b",0);
+ const parkedCarB=makeCar(spawn.x+45,spawn.z+42,"#d0c5a5",Math.PI);
+ if(cityWorld){parkedCarA.position.y=cityWorld.heightAt(parkedCarA.position.x,parkedCarA.position.z);parkedCarB.position.y=cityWorld.heightAt(parkedCarB.position.x,parkedCarB.position.z);}
  addCache("stone","Под камнем","Во дворе что-то спрятано под расшатанной плитой.",spawn.x-5,spawn.z-4);
  addCache("magnet","Магнитный тайник","Небольшой контейнер закреплён на металлических перилах.",spawn.x-34,spawn.z+4);
  addCache("bin","Старая урна","Внутри обнаружилась забытая кем-то находка.",spawn.x+8,spawn.z+5);
@@ -428,6 +431,7 @@ async function build(){
   ssao.radius=2.2;ssao.totalStrength=.72;ssao.expensiveBlur=true;
  }
  // Зафиксировать статическую геометрию: меньше CPU-нагрузка на кадр.
+ const startButton=document.getElementById("startButton");if(startButton)startButton.disabled=false;
  for(const mesh of scene.meshes){
   let node=mesh.parent,movingWithCar=false;
   while(node){if(node===car){movingWithCar=true;break;}node=node.parent;}
